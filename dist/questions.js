@@ -1,0 +1,81 @@
+// The first option is the correct one. The quiz rotates answer placement.
+export const questions = [
+  ['start','Một test E2E hữu ích nhất cho yêu cầu nào?','Xác nhận khách hàng hoàn tất mua hàng và nhận mã đơn.','Kiểm tra hàm làm tròn 40 giá trị.','Xác nhận tất cả biến theo đúng quy tắc đặt tên.','Đo duy nhất thời gian chạy của một hàm.','Luồng qua UI và nhiều thành phần phù hợp với E2E. Các phép tính thường dễ kiểm tra hơn ở unit.'],
+  ['start','Lệnh nào cài browser cho bản Playwright đang dùng?','npx playwright install','npx playwright show-report','npm run browser','npx playwright test --ui','CLI install tải các bản browser tương ứng với package của dự án.'],
+  ['start','Vì sao cần await khi gọi locator.click()?','Đợi thao tác và để lỗi truyền về test runner.','Tạo một browser mới.','Bắt buộc trang reload sau click.','Thêm thời gian chờ cố định.','click trả Promise. await sắp xếp bước tiếp theo sau khi thao tác đã hoàn thành.'],
+  ['start','Assertion phù hợp nhất sau thao tác đặt hàng là gì?','Thông báo xác nhận chứa mã đơn.','Biến tên nút được khai báo.','Số class CSS trên phần tử là 3.','Step click không trả giá trị.','Kiểm tra kết quả có ý nghĩa và quan sát được từ góc nhìn người dùng.'],
+  ['ui','Định vị một nút có tên truy cập “Lưu” bằng cách nào?','getByRole("button", { name: "Lưu" })','getByLabel("button")','locator("div:nth-child(3)")','getByTestId("Lưu") luôn đúng','Role kết hợp tên nói rõ ý nghĩa và giảm phụ thuộc vào vị trí DOM.'],
+  ['ui','Hai nút “Thêm vào giỏ” nằm trong hai card. Làm gì để click đúng sản phẩm?','Tìm card theo tên sản phẩm rồi tìm nút bên trong.','Luôn dùng first().','Thêm timeout 30 giây.','Đổi tất cả thành dùng XPath tuyệt đối.','Scope theo card giữ quan hệ dòng sản phẩm và nút thao tác, kể cả khi thứ tự thay đổi.'],
+  ['ui','Thông báo cập nhật sau khi tải. Matcher nào phù hợp?','await expect(status).toHaveText("Đã tải")','expect(await status.textContent()).toBe("Đã tải")','expect(status).toBeDefined()','expect(await status.isVisible()).toBe(true)','toHaveText là web-first assertion, tự kiểm tra lại trong timeout.'],
+  ['ui','Điều kiện actionability cho click giúp phát hiện gì?','Nút bị lớp phủ chặn sự kiện.','Dữ liệu tại database đã được lưu chính xác.','Hệ thống đã gửi email.','Tất cả request đã kết thúc.','Actionability kiểm tra khả năng tương tác. Kết quả nghiệp vụ vẫn cần assertion.'],
+  ['ui','Nên làm gì sau khi ghi test bằng codegen?','Tinh chỉnh locators và thêm assertion nghiệp vụ.','Xóa mọi assertion đi.','Chạy bản ghi trong một test dài cho cả website.','Coi bản ghi là đủ để kiểm tra mọi lỗi.','Bản ghi cho bạn thao tác ban đầu. Test tốt còn có phạm vi và kỳ vọng rõ.'],
+  ['browser','Khi nào cần frameLocator?','Phần tử nằm trong iframe.','Phần tử có thuộc tính data-testid.','Nút bị disabled.','Đợi HTTP response.','Iframe có tài liệu DOM riêng, cần xác định phạm vi trước khi tìm phần tử.'],
+  ['browser','Khi nào đăng ký waitForEvent("popup")?','Trước click mở tab mới.','Sau khi đọc nội dung tab mới.','Sau khi đóng mọi tab.','Sau một lần sleep tùy ý.','Lắng nghe trước hành động để không bỏ lỡ sự kiện đến nhanh.'],
+  ['browser','Đã gắn listener dialog. Cần làm gì để page tiếp tục?','accept() hoặc dismiss() trong listener.','Chỉ log message().','Chờ click thứ hai.','Đổi test timeout về 0.','JavaScript dialog có thể chặn trang cho tới khi được xử lý.'],
+  ['browser','Tệp thử cho upload có thể được cung cấp qua cách nào?','setInputFiles với đường dẫn hoặc buffer payload.','fill đường dẫn vào textbox bất kỳ.','Dùng click trên cửa sổ hệ điều hành.','Gọi download.saveAs().','Playwright gán trực tiếp tệp cho input hoặc file chooser.'],
+  ['api','Test hợp đồng API nên kiểm tra gì ngoài status?','Các trường và kiểu dữ liệu quan trọng trong body.','Màu nền của trang.','Tên file của endpoint trong source.','Tất cả response có kích thước giống nhau.','HTTP status cho biết kết quả chung. Body mang dữ liệu mà client thực sự sử dụng.'],
+  ['api','Cách tái hiện UI khi API lỗi 503?','Đăng ký route và fulfill status 503 trước request.','Tắt Internet cả máy chạy test.','Click liên tục đến khi lỗi ngẫu nhiên xuất hiện.','Yêu cầu người dùng test thủ công mỗi PR.','Mock có đầu vào lặp lại được để xác minh trạng thái lỗi.'],
+  ['api','Hai workers đều sửa cùng một tài khoản thử. Cách xử lý phù hợp?','Phân bổ bản ghi hoặc tài khoản riêng cho mỗi worker.','Tăng assertion timeout.','Tắt mọi test thất bại.','Thêm sleep ở cuối từng spec.','Dữ liệu ghi riêng giúp tránh việc một test thay đổi trạng thái của test khác.'],
+  ['api','Vì sao dùng waitForResponse với predicate theo method?','Một URL có thể nhận nhiều loại request.','Predicate cho phép sửa response body.','Playwright chỉ hỗ trợ GET.','Để bắt mọi request trong cùng một lần gọi.','URL và method giúp gắn lần chờ với đúng hành động mong đợi.'],
+  ['architecture','Vị trí nào phù hợp cho teardown tài nguyên của fixture?','Sau await use(), có thể trong finally.','Trong phần import spec.','Trong assertion đầu tiên.','Trước khi cấp tài nguyên cho test.','Fixture quản lý tài nguyên xuyên suốt lần chạy. finally giúp dọn cả khi test lỗi.'],
+  ['architecture','Dùng storageState khi nào?','Tái sử dụng một phiên đăng nhập vừa được tạo.','Mô phỏng ảnh baseline.','Chờ DOM render.','Cài browser vào CI.','Storage state lưu dữ liệu xác thực browser hỗ trợ. Dùng file riêng cho từng vai trò và giữ ngoài Git.'],
+  ['architecture','Page object nên chứa gì?','Locators và thao tác nghiệp vụ lặp lại của màn hình.','Mọi assertion của mọi spec.','Cấu hình của tất cả runner.','Toàn bộ API backend và CSS của app.','Page object nhỏ giúp test đọc rõ và gom hiểu biết về từng màn hình.'],
+  ['architecture','Parameterized test nào dễ đọc báo cáo nhất?','Một test tên riêng cho từng case dữ liệu.','Một tên chung cho mọi case trong một vòng lặp chạy test.','Chỉ ghi console case nào lỗi.','Bọc tất cả case trong try/catch và bỏ qua lỗi.','Test riêng cho từng case cho thấy kết quả và cho phép chạy lại chọn lọc.'],
+  ['debug','Nơi nào giúp điều tra lỗi chỉ xảy ra trên CI?','Trace Viewer mở artifact của lần chạy lỗi.','Chỉ cài lại VS Code.','Thay toàn bộ CSS của website.','Chỉ xem tên branch.','Trace cho phép xem bước chạy, DOM, network và các bằng chứng khác của đúng lần lỗi.'],
+  ['debug','Một test fail lần đầu rồi pass khi retry được phân loại thế nào?','Flaky.','Skipped.','Passed ngay lần đầu.','Timed out trong mọi trường hợp.','Kết quả flaky là tín hiệu điều tra, ngay cả khi lần chạy lại thành công.'],
+  ['debug','Test hết assertion timeout. Việc đầu tiên nên làm?','Xem điều kiện chờ và trạng thái thực tế ở bước lỗi.','Tăng mọi timeout lên 5 phút.','Xóa dòng expect.','Chạy lại đến khi xanh.','Bằng chứng ở đúng bước lỗi giúp tìm ra sai kỳ vọng, vấn đề dữ liệu hoặc tín hiệu thật sự đến chậm.'],
+  ['debug','Playwright Clock điều khiển hệ thống nào?','Đồng hồ và timer trong trang được điều khiển.','Đồng hồ database ở môi trường staging.','Ngày giờ trên GitHub Actions server.','Lịch chạy automation bên ngoài browser.','Clock hỗ trợ kiểm thử phía client. Thiết kế riêng để kiểm soát giờ phía backend.'],
+  ['ci','Projects cho phép kiểm tra điều gì?','Cùng bộ test dưới cấu hình browser hoặc thiết bị khác nhau.','Mọi worker viết chung vào một page.','Tự tạo mock cho mọi endpoint.','Thay thế việc cài browser.','Project gắn một tên với config, từ engine đến locale hoặc phiên đăng nhập.'],
+  ['ci','Sharding khác tăng workers ở điểm nào?','Chia test giữa nhiều job hoặc máy.','Chỉ đổi định dạng reporter.','Chạy mọi spec nhiều lần.','Giảm số lượng test đang có.','Workers là tiến trình trong một lần chạy. Shards phân chia suite giữa lần chạy CI khác nhau.'],
+  ['ci','CLI nào mở báo cáo HTML đã được tạo?','npx playwright show-report','npx playwright install','npx playwright codegen','npx playwright test --list','show-report phục vụ thư mục HTML report để xem trong browser.'],
+  ['ci','Khi nhiều shard cần một báo cáo HTML, nên lưu gì từ từng shard?','Blob reports với tên artifacts phân biệt.','Chỉ ảnh screenshot cuối cùng.','Chỉ tệp package-lock.json.','Toàn bộ cache browser.','merge-reports tạo báo cáo tổng hợp từ các blob. Mỗi artifact cần tên riêng để tránh ghi đè.'],
+  ['quality','Khi nào nên cập nhật ảnh baseline?','Sau khi xem diff và xác nhận thay đổi giao diện có chủ đích.','Mỗi khi test fail.','Mỗi lần trình duyệt hiển thị ảnh khác dù lỗi chưa hiểu.','Khi không thể mở report.','Baseline đại diện trạng thái đã duyệt, vì vậy thay đổi cần được review.'],
+  ['quality','Axe scan không phát hiện vi phạm cho biết điều gì?','Các quy tắc đã chạy không tìm thấy vi phạm ở trạng thái đó.','UI chắc chắn dùng được với mọi screen reader.','Các modal chưa mở đều đã được quét.','Không cần kiểm tra bàn phím nữa.','Cần kết hợp tự động với bàn phím, screen reader và các trạng thái khác.'],
+  ['quality','Ưu tiên nào hợp lý cho bộ smoke của trang bán hàng?','Luồng chọn hàng và đặt hàng trên browser chính.','Mọi biến thể của mọi ngôn ngữ và mọi thiết bị.','Ảnh chụp từng tooltip.','Chỉ kiểm tra màu của nút.','Smoke tìm nhanh lỗi ở luồng quan trọng trước khi mở rộng regression matrix.'],
+  ['quality','Test checkout cần thêm kịch bản âm nào?','Giỏ rỗng không cho gửi đơn.','Cùng một happy path chạy hai lần liên tiếp trong một test.','Kiểm tra tên hàm nội bộ formatPrice.','Chỉ xem console không có lỗi.','Điều kiện biên giỏ rỗng bao phủ hành vi nghiệp vụ khác với happy path.'],
+].map(([module, prompt, correct, ...rest], index) => ({
+  id: index + 1, module, prompt, correct, options: [correct, ...rest.slice(0, 3)], explanation: rest[3],
+}));
+
+export const fieldGuides = [
+  {id:'selection',icon:'target',tone:'violet',title:'Chọn test đáng tự động hóa',summary:'Bắt đầu từ luồng tốn công kiểm tra và những lỗi có thể chặn phát hành.',items:[
+    'Viết danh sách luồng rủi ro và đánh dấu đội nào sở hữu từng hành vi. Bắt đầu với 3–5 smoke tests cho đường đi chính.',
+    'Đưa các biến thể tính toán và validation xuống unit hoặc API. Giữ UI test cho tích hợp có ý nghĩa với người dùng.',
+    'Khi thêm một case, ghi rõ lỗi nào nó sẽ phát hiện và vì sao lớp hiện tại là tầng phù hợp.',
+  ]},
+  {id:'triage',icon:'bug',tone:'orange',title:'Phân loại lỗi trên CI',summary:'Dùng trace và tín hiệu từ hệ thống để tìm lỗi đầu tiên trong chuỗi.',items:[
+    'Đọc assertion ở bước lỗi, mở trace đúng lần chạy và so sánh DOM với kỳ vọng.',
+    'Phân loại theo sản phẩm, dữ liệu, môi trường hoặc test. Ghi commit, project, worker, khả năng tái hiện và link artifact.',
+    'Sửa hoặc lập ticket có người phụ trách. Nếu tạm cách ly, đặt điều kiện bật lại và thời hạn theo dõi.',
+  ]},
+  {id:'review',icon:'quiz',tone:'blue',title:'Checklist review một automation PR',summary:'Đánh giá khả năng đọc, cô lập dữ liệu và bằng chứng chẩn đoán.',items:[
+    'Tên test mô tả hành vi và điều kiện. Assertions kiểm tra tác động nghiệp vụ thay vì chỉ kiểm tra bước thao tác.',
+    'Test chạy riêng, chạy song song và có cleanup cho dữ liệu ghi. Locators có ý nghĩa và khoanh đúng phạm vi.',
+    'Báo cáo đủ để người khác tái hiện. Không commit credentials, storageState hoặc artifact nhạy cảm.',
+  ]},
+  {id:'interview',icon:'book',tone:'teal',title:'Câu hỏi phỏng vấn theo tình huống',summary:'Tập giải thích quyết định kỹ thuật bằng ví dụ cụ thể.',items:[
+    'Một nút có hai locator khớp. Giải thích strictness, cách lọc theo row và cách bạn chứng minh selector vẫn đúng khi danh sách đổi thứ tự.',
+    'Suite xanh khi chạy từng test nhưng đỏ khi chạy song song. Phác thảo cách điều tra tài khoản ghi chung, dữ liệu và cleanup.',
+    'CI thường fail ở thao tác click. Mô tả thứ tự đọc action log, ảnh, DOM snapshot và network rồi đề xuất cách đo sau khi sửa.',
+  ]},
+  {id:'defect',icon:'file',tone:'pink',title:'Viết báo cáo lỗi có thể tái hiện',summary:'Ghi đúng bối cảnh để developer tự chạy lại và xác định trạng thái lỗi.',items:[
+    'Tiêu đề nêu hành vi và điều kiện. Liệt kê môi trường, browser, commit, người dùng thử và dữ liệu đầu vào cần thiết.',
+    'Ghi các bước theo thứ tự, tách kỳ vọng khỏi kết quả thực tế và đính kèm lỗi đầu tiên trong trace. Với lỗi ngẫu nhiên, ghi tần suất và số lần thử.',
+    'Phân biệt mức ảnh hưởng kỹ thuật với thứ tự ưu tiên sửa. Ví dụ lỗi checkout trên một browser ít người dùng vẫn có thể chặn thanh toán cho nhóm đó.',
+  ]},
+  {id:'release',icon:'git',tone:'blue',title:'Tổ chức suite theo nhịp phát hành',summary:'Đặt tập test vừa với thời gian phản hồi của từng chặng CI.',items:[
+    'Pull request chạy smoke có thể xác định lỗi trong thời gian đội chấp nhận. Job định kỳ chạy dự án browser, locale và luồng sâu hơn.',
+    'Theo dõi thời lượng trung vị và nhóm chậm nhất. Tách thời gian setup, thời gian test và thời gian upload artifacts trước khi tăng workers.',
+    'Duy trì tín hiệu chất lượng của PR bằng cách điều tra flaky test theo nguyên nhân. Giữ lịch sử các case bị cách ly để review lại.',
+  ]},
+  {id:'collaboration',icon:'network',tone:'teal',title:'Thống nhất hợp đồng test với đội sản phẩm',summary:'Tạo điều kiện để kiểm thử sớm, ổn định và ít phụ thuộc thao tác thủ công.',items:[
+    'Khi phân tích yêu cầu, viết ví dụ cụ thể cho các trạng thái tải, rỗng, lỗi và thành công. Thống nhất nội dung hoặc vai trò của các trạng thái người dùng cần nhận biết.',
+    'Yêu cầu nhãn form rõ, role chuẩn và một số test id cho vùng có nhiều nội dung động. Sử dụng danh tính và dữ liệu đã được tách riêng cho môi trường test.',
+    'Review thay đổi API và UI cùng lúc để phát hiện sai khác giữa mock và hợp đồng thật. Chuẩn bị cách dọn dữ liệu khi test thất bại.',
+  ]},
+  {id:'observability',icon:'chart',tone:'violet',title:'Các chỉ số giúp tìm vấn đề',summary:'Đo khả năng đội phản hồi khi bộ test phát hiện vấn đề.',items:[
+    'Theo dõi tỷ lệ test flaky trên số lần chạy, phân biệt với tỷ lệ lỗi sản phẩm. So sánh sau khi thay đổi để đánh giá hiệu quả.',
+    'Theo dõi mức độ bao phủ các luồng quan trọng theo ma trận tính năng, browser và vai trò. Gắn lỗi từng lọt ra production với khoảng trống thực tế.',
+    'Khi suite chậm, tìm đoạn phát sinh thời gian. Thay seed qua UI bằng API khi seed nằm ngoài mục tiêu và ghi thời lượng trước và sau khi thay đổi.',
+  ]},
+];

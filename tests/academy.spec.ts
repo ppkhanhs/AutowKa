@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test';
+import { labs } from '../dist/labs.js';
+
+test('tìm bài học, lưu bài và giữ tiến độ sau khi tải lại', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Làm chủPlaywright');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('textbox', { name: 'Tìm bài học và lab' }).fill('viet test playwright dau tien');
+  await page.getByRole('dialog').getByRole('link', { name: /Viết test Playwright đầu tiên/ }).click();
+  await page.getByRole('button', { name: 'Lưu bài' }).click();
+  await page.getByRole('button', { name: 'Đánh dấu hoàn thành' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Đã lưu' })).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button', { name: 'Đã hoàn thành' })).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Tiến độ của tôi' }).click();
+  await expect(page.getByRole('link', { name: /Viết test Playwright đầu tiên/ })).toBeVisible();
+  await expect(page.getByText('1/33')).toBeVisible();
+});
+
+for (const lab of labs.filter(item => item.checks.length)) {
+  test('bộ chạy web · ' + lab.id, async ({ page }) => {
+    await page.goto('/#lab/' + lab.id);
+    const preview = page.frameLocator('#lab-frame');
+    await expect(preview.locator('#demo > *').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Nạp mã mẫu' }).click();
+    await page.getByRole('button', { name: 'Chạy test' }).click();
+    await expect(page.getByRole('log')).toContainText('Hoàn thành nhiệm vụ');
+    await expect(page.locator('#lab-status')).toHaveText('Đã hoàn thành');
+  });
+}
+
+test('lab phản hồi rõ lỗi cú pháp, assertion sai và nhiệm vụ chưa đủ', async ({ page }) => {
+  await page.goto('/#lab/login');
+  const code = page.getByRole('textbox', { name: 'Mã test' });
+  const run = page.getByRole('button', { name: 'Chạy test' });
+  await expect(page.frameLocator('#lab-frame').getByRole('heading')).toHaveText('Đăng nhập');
+  await code.fill("await page.getByLabel('Email').fill('qa@example.test');");
+  await run.click();
+  await expect(page.getByRole('log')).toContainText('Còn 1 kiểm tra');
+  await code.fill("await expect(page.getByRole('heading')).toHaveText('Sai tiêu đề');");
+  await run.click();
+  await expect(page.getByRole('log')).toContainText('chưa đạt');
+  await code.fill('unexpected()');
+  await run.click();
+  await expect(page.getByRole('log')).toContainText('Cần “await”');
+});
+
+test('lab cục bộ xuất spec, lưu bản nháp và cho phép xác nhận đã làm', async ({ page }) => {
+  await page.goto('/#lab/popup');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Tải spec' }).click();
+  expect((await download).suggestedFilename()).toBe('popup.spec.ts');
+  const source = page.getByRole('textbox', { name: 'Mã test' });
+  await source.fill('// Bản nháp popup');
+  await page.getByRole('button', { name: 'Tôi đã chạy thành công' }).click();
+  await page.reload();
+  await expect(source).toHaveValue('// Bản nháp popup');
+  await expect(page.getByRole('button', { name: 'Đã đánh dấu hoàn thành' })).toHaveAttribute('aria-pressed','true');
+});
+
+test('quiz giải thích từng câu, ghi nhận điểm và ôn câu sai', async ({ page }) => {
+  await page.goto('/#quiz');
+  await page.getByLabel('Chủ đề').selectOption('start');
+  await page.getByRole('button', { name: 'Bắt đầu quiz' }).click();
+  await expect(page.getByText('Câu 1 / 4')).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    await page.locator('.quiz-option').first().click();
+    await expect(page.locator('.quiz-feedback')).toBeVisible();
+    await page.getByRole('button', { name: i === 3 ? 'Xem kết quả' : 'Câu tiếp theo' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Kết quả quiz' })).toBeVisible();
+  await expect(page.locator('.large-score')).toHaveText('1/4');
+  await page.getByRole('button', { name: 'Ôn câu sai' }).click();
+  await expect(page.getByText('Câu 1 / 3')).toBeVisible();
+  await page.goto('/#progress');
+  await expect(page.getByText('25%', { exact: true })).toBeVisible();
+});
+
+test('lọc tài liệu và tải bộ thực hành', async ({ page, request }) => {
+  await page.goto('/#cheats');
+  await page.getByRole('button', { name: 'CLI', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Tìm cú pháp' }).fill('chay lai de tim flaky');
+  await expect(page.locator('.cheat-card')).toHaveCount(1);
+  await expect(page.locator('.cheat-card')).toContainText('--repeat-each=20');
+  await page.goto('/#resources');
+  const href = await page.getByRole('link', { name: 'Tải bộ thực hành' }).getAttribute('href');
+  const response = await request.get('/' + href);
+  expect(response.ok()).toBe(true);
+  expect((await response.body()).subarray(0,2).toString()).toBe('PK');
+});
+
+test('điều hướng và giao diện sáng ở màn hình điện thoại', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Mở menu' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Phòng thực hành' }).click();
+  await expect(page.getByRole('heading', { name: 'Phòng thực hành', exact:true })).toBeVisible();
+  await page.getByRole('button', { name: 'Nâng cao', exact:true }).click();
+  await expect(page.locator('.lab-card')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Bật giao diện sáng' }).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
