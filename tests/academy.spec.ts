@@ -3,7 +3,7 @@ import { labs } from '../dist/labs.js';
 
 test('tìm bài học, lưu bài và giữ tiến độ sau khi tải lại', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Làm chủPlaywright');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Học Playwright qua thực hành');
   await page.keyboard.press('Control+k');
   await page.getByRole('textbox', { name: 'Tìm bài học và lab' }).fill('viet test playwright dau tien');
   await page.getByRole('dialog').getByRole('link', { name: /Viết test Playwright đầu tiên/ }).click();
@@ -90,15 +90,68 @@ test('lọc tài liệu và tải bộ thực hành', async ({ page, request }) 
 });
 
 test('điều hướng và giao diện sáng ở màn hình điện thoại', async ({ page }) => {
+  await page.emulateMedia({colorScheme:'dark'});
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
+  const quickNav = page.getByRole('navigation', {name:'Điều hướng nhanh'});
+  await expect(quickNav.getByRole('link', {name:'Tổng quan'})).toHaveAttribute('aria-current','page');
   await page.getByRole('button', { name: 'Mở menu' }).click();
-  await page.getByRole('navigation').getByRole('link', { name: 'Phòng thực hành' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Phòng thực hành' }).click();
   await expect(page.getByRole('heading', { name: 'Phòng thực hành', exact:true })).toBeVisible();
+  await expect(quickNav.getByRole('link', {name:'Thực hành'})).toHaveAttribute('aria-current','page');
   await page.getByRole('button', { name: 'Nâng cao', exact:true }).click();
   await expect(page.locator('.lab-card')).toHaveCount(2);
   await page.getByRole('button', { name: 'Bật giao diện sáng' }).click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('tìm kiếm hỗ trợ phím mũi tên và trả focus khi đóng', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('button',{name:/Tìm bài học/});
+  await search.click();
+  const input = page.getByRole('textbox',{name:'Tìm bài học và lab'});
+  await input.fill('khongco001');
+  await expect(page.getByRole('dialog').getByRole('status')).toHaveText('0 kết quả');
+  await input.fill('viet test playwright dau tien');
+  await input.press('ArrowDown');
+  await expect(page.getByRole('dialog').getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+});
+
+test('lab khôi phục nháp sau khi nạp mẫu và chỉ vị trí cần sửa',async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/#lab/login');
+  await expect(page.frameLocator('#lab-frame').getByRole('heading')).toHaveText('Đăng nhập');
+  const source = page.getByRole('textbox',{name:'Mã test'});
+  await page.getByRole('button',{name:'Xem ứng dụng'}).click();
+  await expect(page.getByRole('region',{name:'Ứng dụng demo'})).toBeFocused();
+  await page.getByRole('button',{name:'Về trình soạn'}).click();
+  await expect(source).toBeFocused();
+  const draft = '// Ghi chú\nlỗi';
+  await source.fill(draft);
+  await page.getByRole('button',{name:'Nạp mã mẫu'}).click();
+  expect(await source.evaluate(editor => editor.scrollLeft)).toBe(0);
+  await page.getByRole('button',{name:'Hoàn tác nạp mẫu'}).click();
+  await expect(source).toHaveValue(draft);
+  await source.press('Control+Enter');
+  await page.getByRole('button',{name:'Sửa ở dòng 2'}).click();
+  await expect(source).toBeFocused();
+  expect(await source.evaluate((editor:HTMLTextAreaElement) =>
+    editor.value.slice(editor.selectionStart,editor.selectionEnd))).toBe('lỗi');
+});
+
+test('có thể dừng lab đang chờ assertion rồi chạy lại',async ({page}) => {
+  await page.goto('/#lab/dynamic');
+  await expect(page.frameLocator('#lab-frame').getByRole('heading')).toHaveText('Tải dữ liệu');
+  const source = page.getByRole('textbox',{name:'Mã test'});
+  await source.fill("await expect(page.getByRole('status')).toHaveText('Chưa sẵn sàng');");
+  await page.getByRole('button',{name:'Chạy test'}).click();
+  await page.getByRole('button',{name:'Dừng chạy'}).click();
+  await expect(page.locator('#lab-status')).toHaveText('Đã dừng');
+  await page.getByRole('button',{name:'Nạp mã mẫu'}).click();
+  await page.getByRole('button',{name:'Chạy test'}).click();
+  await expect(page.locator('#lab-status')).toHaveText('Đã hoàn thành');
 });

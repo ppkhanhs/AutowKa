@@ -8,6 +8,8 @@ const byId = id => document.getElementById(id);
 const main = byId('main');
 const searchModal = byId('search-modal');
 const helpModal = byId('help-modal');
+const menuModal = byId('menu-dialog');
+const searchShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 const escape = value => String(value ?? '').replace(/[&<>"']/g,char => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
 })[char]);
@@ -38,9 +40,11 @@ function readState() {
   return {
     lessons:valid('lessons',lessons), labs:valid('labs',labs), bookmarks:valid('bookmarks',lessons), drafts,
     last:lookup(lessons,saved.last)?.id,
+    lastLab:lookup(labs,saved.lastLab)?.id,
     best:Math.max(0,Math.min(100,Number(saved.best) || 0)),
     attempts:Math.max(0,Number(saved.attempts) || 0),
-    theme:saved.theme === 'light' ? 'light' : 'dark',
+    theme:['light','dark'].includes(saved.theme) ? saved.theme :
+      matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark',
   };
 }
 const state = readState();
@@ -74,32 +78,40 @@ const nav = [
   ['CÁ NHÂN', [['progress','Tiến độ của tôi','chart']]],
 ];
 const navItems = nav.flatMap(([,items]) => items);
+const mobileLabels = {home:'Tổng quan',learn:'Lộ trình',labs:'Thực hành',quiz:'Quiz',progress:'Tiến độ'};
 const navGroup = key => ({lesson:'learn',lab:'labs',module:'learn'})[key] ?? key;
 let route = {key:'home',id:''};
 let quiz;
 let activeRun;
+let sampleUndo;
 
 function getRoute() {
   const [key,id=''] = location.hash.slice(1).split('/');
   return {key:navItems.some(row => row[0] === key) || ['module','lesson','lab'].includes(key) ? key : 'home',id};
 }
+function navLinks(active) {
+  return nav.map(([title,links]) => `<div class="nav-group"><div class="nav-label">${title}</div>
+    ${links.map(([key,text,glyph]) => `<a class="nav-link ${key === active ? 'selected' : ''}" href="#${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph,19)}<span>${text}</span></a>`).join('')}</div>`).join('');
+}
 function chrome() {
   const active = navGroup(route.key);
   const name = navItems.find(row => row[0] === active)?.[1] ?? 'Tổng quan';
   byId('sidebar').innerHTML = `<a href="#home" class="brand" aria-label="Playwright Academy · Tổng quan">
-    <img src="assets/mark.svg" width="39" height="39" alt=""><span>Playwright<span>Academy</span></span></a>
-    <nav>${nav.map(([title,links]) => `<div class="nav-group"><div class="nav-label">${title}</div>
-      ${links.map(([key,text,glyph]) => `<a class="nav-link ${key === active ? 'selected' : ''}" href="#${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph,19)}<span>${text}</span>${key === 'labs' ? '<span class="nav-lab-count">' + labs.length + '</span>' : ''}</a>`).join('')}</div>`).join('')}</nav>
+    <img src="assets/mark.svg" width="39" height="39" alt=""><span>Playwright <span>Academy</span></span></a>
+    <nav aria-label="Danh mục học tập">${navLinks(active)}</nav>
     <div class="sidebar-footer"><a class="mini-progress" href="#progress"><div>${icon('chart',17)}<strong>Tiến độ học tập</strong><b>${progress()}%</b></div>
       <div class="progress-track" aria-hidden="true"><span style="width:${progress()}%"></span></div>
       <small>${state.lessons.length} / ${lessons.length} bài học hoàn thành</small></a></div>`;
   byId('topbar').innerHTML = `<div class="top-inner">
-    ${iconButton('Mở menu','menu','menu','mobile-menu')}
-    <div class="breadcrumb">${icon('home',16)}<span>Học viện</span>${icon('chevron',14)}<strong>${escape(name)}</strong></div>
-    <button class="search-trigger" data-action="search">${icon('search',18)}<span>Tìm kiếm bài học, lab…</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-button mobile-menu" data-action="menu" aria-label="Mở menu" aria-haspopup="dialog" aria-controls="menu-dialog">${icon('menu',21)}</button>
+    <div class="breadcrumb"><a href="#home" aria-label="Về trang tổng quan"><img src="assets/mark.svg" width="25" height="25" alt=""></a><span>Học viện</span>${icon('chevron',14)}<strong>${escape(name)}</strong></div>
+    <button type="button" class="search-trigger" data-action="search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${icon('search',19)}<span>Tìm bài học, bài lab…</span><kbd>${searchShortcut}</kbd></button>
     ${iconButton(state.theme === 'light' ? 'Bật giao diện tối' : 'Bật giao diện sáng','theme',state.theme === 'light' ? 'moon' : 'sun','theme-button')}
     <a href="#progress" class="profile" aria-label="Tiến độ của tôi" title="Tiến độ của tôi">${icon('chart',18)}</a>
   </div>`;
+  byId('mobile-nav').innerHTML = navItems.filter(([key]) => Object.hasOwn(mobileLabels,key)).map(([key,,glyph]) =>
+    `<a href="#${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph,21)}<span>${mobileLabels[key]}</span></a>`).join('');
+  document.querySelector('meta[name=theme-color]').content = state.theme === 'dark' ? '#141121' : '#f8f7fc';
   document.documentElement.dataset.theme = state.theme;
 }
 function pageHead(glyph,tone,title,desc,label='') {
@@ -128,19 +140,27 @@ function labCard(lab) {
 function stat(glyph,tone,value,label,href) {
   return `<a class="stat" href="${href}">${iconbox(glyph,tone)}<div><strong>${value}</strong><span>${escape(label)}</span></div></a>`;
 }
+function quickCard(label,title,detail,href,glyph,tone) {
+  return `<a class="content-card quick-card" href="${href}">${iconbox(glyph,tone)}
+    <div><span>${escape(label)}</span><h3>${escape(title)}</h3><p>${escape(detail)}</p></div></a>`;
+}
 function home() {
   const lesson = nextLesson();
+  const lab = lookup(labs,state.lastLab) ?? labs[0];
+  const started = Boolean(state.lessons.length || state.last);
   return `<section class="hero"><div class="hero-image" aria-hidden="true"></div>
-    <div class="hero-content"><div class="hero-tag">${icon('spark',14)} HỌC AUTOMATION TESTING</div>
-    <h1>Làm chủ<br><span>Playwright</span></h1>
-    <p>Viết test tự tin, thực hành ngay trên web và xây dựng kỹ năng Automation QA từ nền tảng đến nâng cao.</p>
-    <div class="hero-actions">${button(state.lessons.length || state.last ? 'Tiếp tục học' : 'Bắt đầu học','#lesson/' + lesson.id,'play')}
+    <div class="hero-content"><div class="hero-tag">${icon('code',15)} Automation Testing · Tiếng Việt</div>
+    <h1>Học Playwright <span>qua thực hành</span></h1>
+    <p>Từ bài test đầu tiên đến CI/CD. Viết test trên ứng dụng demo và theo dõi tiến độ của bạn.</p>
+    <div class="hero-actions">${button(started ? 'Tiếp tục học' : 'Bắt đầu học','#lesson/' + lesson.id,'play')}
       ${button('Mở phòng thực hành','#labs','flask','hero-secondary')}</div></div></section>
-    <section class="stats" aria-label="Nội dung học tập">${stat('book','violet',lessons.length,'Bài học','#learn')}
-    ${stat('flask','teal',labs.length,'Bài thực hành','#labs')}
-    ${stat('quiz','blue',questions.length,'Câu hỏi quiz','#quiz')}
-    ${stat('trophy','orange',progress() + '%','Tiến độ học tập','#progress')}</section>
-    <section class="dashboard-section">${section('Lộ trình học','Học theo từng chủ đề, từ test đầu tiên đến CI/CD.','#learn','Xem lộ trình')}
+    <section class="dashboard-section learning-shortcuts">${section(started ? 'Tiếp tục học tập' : 'Bắt đầu từ đây')}
+      <div class="quick-grid">
+      ${quickCard(started ? 'Bài học tiếp theo' : 'Bài học đầu tiên',lesson.title,lesson.time + ' phút · ' + lookup(modules,lesson.module).title,'#lesson/' + lesson.id,'book','violet')}
+      ${quickCard(state.lastLab ? 'Lab mở gần đây' : 'Lab đầu tiên',lab.title,lab.checks.length ? 'Thực hành trong trình duyệt' : 'Thực hành với Playwright Test','#lab/' + lab.id,'flask','teal')}
+      ${quickCard('Tự đánh giá','Ôn tập bằng quiz',questions.length + ' câu · Có giải thích đáp án','#quiz','quiz','blue')}
+      </div></section>
+    <section class="dashboard-section">${section('Lộ trình học',modules.length + ' học phần · ' + lessons.length + ' bài từ nền tảng đến nâng cao.','#learn','Xem lộ trình')}
     <div class="cards">${[modules[0],modules[1],modules[3],modules[2],modules[4],modules[5]].map(moduleCard).join('')}</div></section>
     <section class="dashboard-section">${section('Thực hành với ứng dụng demo','Tự viết locator, thao tác UI và xem test chạy.','#labs','Xem phòng lab')}
     <div class="cards">${[labs[0],labs[2],labs[5]].map(labCard).join('')}</div></section>
@@ -158,14 +178,19 @@ function library() {
 function lessonRow(lesson,index) {
   const done = state.lessons.includes(lesson.id);
   return `<a href="#lesson/${lesson.id}" class="lesson-row">
-    <span class="lesson-index ${done ? 'done' : ''}">${done ? icon('check',17) : countText(index+1)}</span>
-    <span class="lesson-name">${escape(lesson.title)}</span><span class="lesson-time">${icon('clock',15)} ${lesson.time} phút</span></a>`;
+    <span class="lesson-index ${done ? 'done' : ''}" aria-hidden="true">${done ? icon('check',17) : countText(index+1)}</span>
+    <span class="lesson-name">${escape(lesson.title)}${done ? '<small>Đã hoàn thành</small>' : ''}</span><span class="lesson-time">${icon('clock',15)} ${lesson.time} phút</span></a>`;
 }
 function modulePage(module) {
   const list = group(module.id);
+  const done = list.filter(lesson => state.lessons.includes(lesson.id)).length;
+  const next = list.find(lesson => !state.lessons.includes(lesson.id));
   return `<div class="back-link">${button('Lộ trình học','#learn','route','subtle')}</div>` +
     pageHead(module.icon,module.tone,module.title,module.desc,module.level) +
-    `<div class="section-head"><div><h2>Bài học</h2><p>${list.length} bài · khoảng ${list.reduce((sum,item) => sum + item.time,0)} phút</p></div></div>
+    `<section class="module-summary"><div><h2>Tiến độ học phần</h2><p>Đã học <strong>${done}/${list.length}</strong> bài</p>
+      <div class="progress-track" role="progressbar" aria-label="Tiến độ học phần" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${list.length}"><span style="width:${done/list.length*100}%"></span></div></div>
+      ${next ? button(done ? 'Tiếp tục học phần' : 'Bắt đầu học phần','#lesson/' + next.id,'play') : ''}</section>
+    <div class="section-head"><div><h2>Bài học</h2><p>${list.length} bài · khoảng ${list.reduce((sum,item) => sum + item.time,0)} phút</p></div></div>
     <div class="row-list">${list.map(lessonRow).join('')}</div>`;
 }
 function codeBlock(code, lang='TypeScript') {
@@ -185,14 +210,14 @@ function lessonPage(lesson) {
   return `<div class="back-link">${button(module.title,'#module/' + module.id,module.icon,'subtle')}</div>` +
     pageHead(module.icon,module.tone,lesson.title,'',module.level) +
     `<div class="lesson-layout"><article class="lesson-content">
-    <div class="lesson-meta"><span>${icon('clock',16)} ${lesson.time} phút</span>
+    <div class="lesson-meta"><span>${icon('clock',16)} ${lesson.time} phút <span class="meta-divider">·</span> Bài ${list.indexOf(lesson)+1}/${list.length}</span>
     <button class="text-button ${saved ? 'bookmarked' : ''}" data-action="bookmark" aria-pressed="${saved}">${icon('bookmark',17)} ${saved ? 'Đã lưu' : 'Lưu bài'}</button></div>
     <section><h2>Khái niệm</h2><p>${escape(lesson.explanation)}</p></section>
     <section><h2>Cách áp dụng</h2><p>${escape(lesson.workflow)}</p></section>
     <section><h2>Ví dụ</h2>${codeBlock(lesson.code, ['setup','codegen','debugging','flake','shards'].includes(lesson.id) ? 'Terminal' : lesson.id === 'pipeline' ? 'YAML' : 'TypeScript')}</section>
     <aside class="tip">${icon('bulb',22)}<div><h3>Lỗi thường gặp</h3><p>${escape(lesson.pitfall)}</p></div></aside>
     <div class="lesson-source">${sourceLink(lesson.doc)}</div>
-    <div class="lesson-actions"><button class="button ${done ? 'secondary' : 'primary'}" data-action="complete">${icon('checkCircle',18)} ${done ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</button>
+    <div class="lesson-actions"><button class="button ${done ? 'secondary' : 'primary'}" data-action="complete" aria-pressed="${done}">${icon('checkCircle',18)} ${done ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</button>
     ${lab ? button('Thực hành bài này','#lab/' + lab.id,'flask','secondary') : ''}
     ${next ? button('Bài tiếp theo','#lesson/' + next.id,'','subtle') : button('Về tiến độ','#progress','chart','subtle')}</div></article>
     <aside class="lesson-aside"><h2>Trong học phần</h2>${list.map(item =>
@@ -207,27 +232,39 @@ function labPage(lab) {
   const live = lab.checks.length > 0;
   const done = state.labs.includes(lab.id);
   const draft = state.drafts[lab.id] ?? (live ? '// Viết các lệnh Playwright tại đây.\n' : lab.code);
+  if (state.lastLab !== lab.id) {
+    state.lastLab = lab.id;
+    save();
+  }
   return `<div class="back-link">${button('Phòng thực hành','#labs','flask','subtle')}</div>` +
-    pageHead(lab.icon,lab.tone,lab.title,lab.desc,lab.level) +
-    `<div class="lab-task"><div>${icon('target',22)}<div><h2>Nhiệm vụ</h2><p>${escape(lab.task)}</p></div></div>
-    <details><summary>${icon('bulb',17)} Gợi ý</summary><p>${escape(lab.hint)}</p></details></div>
+    pageHead(lab.icon,lab.tone,lab.title,lab.desc,live ? 'Chạy trên web' : 'Chạy bằng Playwright Test') +
+    `<div class="lab-task"><div>${icon('target',22)}<div><h2>Nhiệm vụ</h2><p>${escape(lab.task)}</p>
+    <details><summary>${icon('bulb',17)} Xem gợi ý</summary><p>${escape(lab.hint)}</p></details></div></div>
+    <button class="button secondary lab-preview-shortcut" data-action="lab-preview">${icon('panel',18)} Xem ứng dụng</button></div>
     <div class="lab-grid">
-      <section class="lab-pane"><div class="pane-head"><h2>${icon('code',18)} Trình soạn test</h2><span>TypeScript</span></div>
-      <label class="visually-hidden" for="lab-source">Mã test</label>
-      <textarea id="lab-source" maxlength="14000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="runner-note">${escape(draft)}</textarea>
-      <div class="editor-actions">${live ? `<button class="button primary" data-action="run">${icon('play',18)} Chạy test</button>` : ''}
-        <button class="button secondary" data-action="solution">${icon('bulb',17)} Nạp mã mẫu</button>
+      <section class="lab-pane lab-editor" aria-labelledby="editor-title"><div class="pane-head"><h2 id="editor-title">${icon('code',18)} Trình soạn test</h2>
+        <button class="text-button" data-action="runner-help">${icon('help',16)} ${live ? 'Cú pháp hỗ trợ' : 'Cách chạy'}</button></div>
+      <p class="runner-note" id="runner-note">${live ? 'Viết phần thân test hoặc nạp mã mẫu để thử.' : 'Tải spec, chạy trên máy rồi ghi nhận kết quả ở đây.'}</p>
+      <div class="editor-input"><label class="visually-hidden" for="lab-source">Mã test</label><pre id="line-gutter" aria-hidden="true"></pre>
+        <textarea id="lab-source" maxlength="14000" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="runner-note">${escape(draft)}</textarea></div>
+      <div class="editor-actions">${live ? `<button class="button primary" data-action="run" aria-keyshortcuts="Control+Enter Meta+Enter">${icon('play',18)} <span>Chạy test</span></button>
+        <button class="button subtle" data-action="stop-run" hidden>Dừng chạy</button>` : ''}
+        <button class="button secondary" data-action="solution">${icon('code',17)} Nạp mã mẫu</button>
         <button class="button subtle" data-action="export-spec">${icon('download',17)} Tải spec</button>
         ${live ? '' : '<button class="button subtle" data-action="complete-cli" aria-pressed="' + done + '">' + icon('checkCircle',17) + (done ? ' Đã đánh dấu hoàn thành' : ' Tôi đã chạy thành công') + '</button>'}</div>
-      <p class="runner-note" id="runner-note">${live ? 'Bộ chạy web hỗ trợ một tập lệnh Playwright và thao tác trên demo hiện tại.' : 'Chạy spec bằng Playwright Test để sử dụng sự kiện của trình duyệt.'}
-        <button class="text-button" data-action="runner-help">${live ? 'Cú pháp hỗ trợ' : 'Cách chạy'}</button></p></section>
-      <section class="lab-pane"><div class="pane-head"><h2><span class="live-dot"></span> Ứng dụng demo</h2><div class="pane-actions">
+      <div class="draft-note"><span>${icon('check',14)} Mã nháp lưu trên trình duyệt</span>
+        <button class="text-button" data-action="undo-sample" hidden>Hoàn tác nạp mẫu</button></div></section>
+      <section class="lab-pane console" aria-labelledby="result-title">
+        <div class="pane-head"><h2 id="result-title">${icon('terminal',18)} Kết quả chạy</h2><span class="lab-status" id="lab-status" role="status">${done ? 'Đã hoàn thành' : 'Chưa chạy'}</span></div>
+        <div id="lab-log" role="log" aria-live="polite"><p>${live ? 'Bấm “Chạy test” để xem kết quả từng bước.' : 'Mở báo cáo Playwright trên máy để xem các bước và kết quả của test.'}</p></div>
+        <div class="result-actions" id="result-actions" hidden></div></section>
+      <section class="lab-pane lab-preview" id="lab-preview" tabindex="-1" aria-labelledby="preview-title"><div class="pane-head"><h2 id="preview-title">${icon('panel',18)} Ứng dụng demo</h2><div class="pane-actions">
         <a class="icon-button" href="${labPath(lab)}" target="_blank" rel="noopener" title="Mở demo trong tab mới" aria-label="Mở demo trong tab mới">${icon('external',17)}</a>
         ${iconButton('Đặt lại ứng dụng demo','reset-demo','reset')}</div></div>
+        <div class="preview-note"><p class="runner-note">Bạn có thể tự thao tác trên giao diện này.</p>
+          <button class="text-button lab-back-editor" data-action="back-editor">${icon('code',16)} Về trình soạn</button></div>
         <iframe id="lab-frame" class="lab-frame" title="Ứng dụng demo · ${escape(lab.title)}" src="${labPath(lab)}&amp;embed=1"></iframe></section>
-    </div>
-    <section class="lab-pane console"><div class="pane-head"><h2>${icon('terminal',18)} Kết quả chạy</h2><span id="lab-status">${state.labs.includes(lab.id) ? 'Đã hoàn thành' : 'Đang chờ'}</span></div>
-      <div id="lab-log" role="log" aria-live="polite"><p>${live ? 'Chạy test để xem từng thao tác và assertion.' : 'Kết quả cho bài này hiển thị trong Playwright Test trên máy của bạn.'}</p></div></section>`;
+    </div>`;
 }
 function quizPage() {
   if (!quiz) {
@@ -256,7 +293,8 @@ function quizPage() {
     <h2 id="quiz-question">${escape(item.prompt)}</h2>
     <div class="quiz-options" role="group" aria-labelledby="quiz-question">${order.map((option,index) => `
       <button class="quiz-option ${answer ? option === item.correct ? 'right' : option === answer.chosen ? 'wrong' : '' : ''}"
-        data-action="answer" data-index="${index}" ${answer ? 'disabled' : ''}><span>${'ABCD'[index]}</span>${escape(option)}</button>`).join('')}</div>
+        data-action="answer" data-index="${index}" ${answer ? 'disabled' : ''}><span>${'ABCD'[index]}</span><span>${escape(option)}
+        ${answer && (option === item.correct || option === answer.chosen) ? '<small>' + (option === item.correct ? 'Đáp án đúng' : 'Bạn đã chọn') + '</small>' : ''}</span></button>`).join('')}</div>
     ${answer ? `<div class="quiz-feedback ${correct ? 'right' : 'wrong'}" role="status"><strong>${correct ? 'Chính xác' : 'Cần xem lại'}</strong>
       <p>${escape(item.explanation)}</p></div>
       <button class="button primary" data-action="quiz-next">${quiz.index + 1 === quiz.items.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>` : ''}</section>`;
@@ -308,7 +346,8 @@ function render({navigate=false, focus=''}={}) {
   activeRun?.abort();
   if (navigate) {
     route = getRoute();
-    closeMenu();
+    sampleUndo = undefined;
+    if (menuModal.open) menuModal.close();
   }
   chrome();
   const pages = {home, learn:library, labs:labLibrary, quiz:quizPage, cheats:cheatPage, guides:guidesPage, resources:resourcePage, progress:progressPage};
@@ -322,20 +361,22 @@ function render({navigate=false, focus=''}={}) {
     const lab = lookup(labs,route.id);
     main.innerHTML = lab ? labPage(lab) : labLibrary();
   } else main.innerHTML = pages[route.key]();
+  const editor = byId('lab-source');
+  if (editor) {
+    syncGutter(editor);
+    editor.addEventListener('scroll',() => { byId('line-gutter').scrollTop = editor.scrollTop; });
+  }
   document.title = (main.querySelector('h1')?.textContent || 'Học Automation Testing') + ' · Playwright Academy';
   if (navigate) {
     window.scrollTo(0,0);
     main.focus({preventScroll:true});
   } else if (focus) main.querySelector(focus)?.focus({preventScroll:true});
 }
-function closeMenu() {
-  document.body.classList.remove('menu-open');
-  byId('scrim').hidden = true;
-}
 function openMenu() {
-  document.body.classList.add('menu-open');
-  byId('scrim').hidden = false;
-  byId('sidebar').querySelector('.selected')?.focus();
+  menuModal.innerHTML = `<div class="modal-head"><h2 id="menu-title">Điều hướng</h2>${iconButton('Đóng menu','close-dialog','x')}</div>
+    <nav aria-label="Danh mục học tập">${navLinks(navGroup(route.key))}</nav>`;
+  menuModal.showModal();
+  menuModal.querySelector('[aria-current=page]')?.focus();
 }
 function filterPage(type) {
   document.querySelectorAll('[data-filter]').forEach(button => {
@@ -355,15 +396,21 @@ const searchIndex = [
 ];
 function searchResults(term) {
   const recommended = [searchIndex[3],searchIndex.find(item => item.href === '#lab/login'),searchIndex.find(item => item.href === '#cheats')];
-  const results = normalize(term) ? searchIndex.filter(item => matches(item.title + ' ' + item.text,term))
-    .sort((a,b) => Number(matches(b.title,term)) - Number(matches(a.title,term))).slice(0,14) : recommended;
-  byId('search-output').innerHTML = results.length ? results.map(item => `<a href="${item.href}" class="search-result">${icon(item.glyph,18)}<span>${escape(item.title)}</span><small>${item.tag}</small></a>`).join('') : empty('Không tìm thấy nội dung phù hợp.');
+  const hasQuery = Boolean(normalize(term));
+  const results = hasQuery ? searchIndex.filter(item => matches(item.title + ' ' + item.text,term))
+    .sort((a,b) => Number(matches(b.title,term)) - Number(matches(a.title,term))) : recommended;
+  byId('search-count').textContent = hasQuery
+    ? results.length > 14 ? '14 trong ' + results.length + ' kết quả' : results.length + ' kết quả' : 'Gợi ý nhanh';
+  byId('search-output').innerHTML = results.length ? results.slice(0,14).map(item => `<a href="${item.href}" class="search-result">${icon(item.glyph,18)}<span>${escape(item.title)}</span><small>${item.tag}</small></a>`).join('') :
+    empty('Thử từ khóa ngắn hơn như “locator”, “API” hoặc “đăng nhập”.');
 }
 function openSearch() {
   if (searchModal.open) return byId('global-search').focus();
   searchModal.innerHTML = `<div class="modal-head"><h2 id="search-label">Tìm kiếm</h2>${iconButton('Đóng tìm kiếm','close-dialog','x')}</div>
-    <div class="inline-search">${icon('search',20)}<label class="visually-hidden" for="global-search">Tìm bài học và lab</label><input id="global-search" placeholder="Ví dụ locator, API, CI…" autofocus></div>
-    <div id="search-output"></div>`;
+    <div class="inline-search">${icon('search',20)}<label class="visually-hidden" for="global-search">Tìm bài học và lab</label>
+      <input id="global-search" placeholder="Ví dụ locator, API, CI…" autocomplete="off" autofocus></div>
+    <p id="search-count" role="status"></p><div id="search-output"></div>
+    <div class="search-help"><span><kbd>↑</kbd> <kbd>↓</kbd> Chọn kết quả</span><span><kbd>Enter</kbd> Mở</span><span><kbd>Esc</kbd> Đóng</span></div>`;
   searchModal.showModal();
   searchResults('');
   byId('global-search').focus();
@@ -379,19 +426,39 @@ function openHelp(lab) {
     ${codeBlock('npm ci\nnpx playwright install chromium\nnpm test','Terminal')}</div>`;
   helpModal.showModal();
 }
+function syncGutter(editor) {
+  const gutter = byId('line-gutter');
+  gutter.textContent = editor.value.split('\n').map((_,index) => index+1).join('\n');
+  gutter.scrollTop = editor.scrollTop;
+}
+function setLabDraft(editor,value) {
+  if (editor.value !== value) editor.value = value;
+  state.drafts[route.id] = value;
+  syncGutter(editor);
+  save();
+}
+function showLabStatus(label,kind) {
+  const status = byId('lab-status');
+  status.textContent = label;
+  status.dataset.state = kind;
+}
 async function startRun(lab) {
-  if (activeRun && !activeRun.signal.aborted) return;
+  if (activeRun || !lab.checks.length) return;
   const frame = byId('lab-frame');
   const log = byId('lab-log');
-  const status = byId('lab-status');
+  const resultActions = byId('result-actions');
   const trigger = main.querySelector('[data-action=run]');
-  const source = byId('lab-source').value;
+  const stop = main.querySelector('[data-action=stop-run]');
+  const editor = byId('lab-source');
+  const source = editor.value;
   const controller = new AbortController();
   activeRun = controller;
   log.replaceChildren();
-  status.textContent = 'Đang chạy';
-  status.className = '';
-  trigger.disabled = true;
+  resultActions.hidden = true;
+  showLabStatus('Đang chạy','running');
+  trigger.setAttribute('aria-disabled','true');
+  trigger.querySelector('span').textContent = 'Đang chạy…';
+  stop.hidden = false;
   const report = (kind,message) => {
     if (controller.signal.aborted) return;
     const line = document.createElement('p');
@@ -404,21 +471,27 @@ async function startRun(lab) {
     if (controller.signal.aborted) return;
     if (result.passed) {
       if (!state.labs.includes(lab.id)) { state.labs.push(lab.id); save(); }
-      status.textContent = 'Đã hoàn thành';
-      status.className = 'positive';
+      showLabStatus('Đã hoàn thành','pass');
       report('pass','Hoàn thành nhiệm vụ · ' + result.count + ' assertion đạt.');
     } else {
-      status.textContent = 'Thiếu kiểm tra';
+      showLabStatus('Thiếu kiểm tra','warn');
       report('warn','Còn ' + result.remaining + ' kiểm tra trong nhiệm vụ. Xem mục tiêu và thêm assertion phù hợp.');
     }
   } catch (error) {
     if (controller.signal.aborted) return;
-    status.textContent = 'Chưa đạt';
-    status.className = 'negative';
+    showLabStatus('Chưa đạt','fail');
     report('fail',error.message);
+    const line = /^Dòng (\d+) ·/.exec(error.message)?.[1];
+    if (line && editor.value === source) {
+      resultActions.innerHTML = `<button class="button subtle" data-action="focus-error" data-line="${line}">Sửa ở dòng ${line}</button>`;
+      resultActions.hidden = false;
+    }
   } finally {
     if (activeRun === controller) activeRun = undefined;
-    trigger.disabled = false;
+    trigger.removeAttribute('aria-disabled');
+    trigger.querySelector('span').textContent = 'Chạy test';
+    if (document.activeElement === stop) trigger.focus();
+    stop.hidden = true;
   }
 }
 function downloadSpec(lab) {
@@ -451,7 +524,7 @@ document.addEventListener('click',event => {
   if (link?.hash && link.getAttribute('href')?.startsWith('#') && link.getAttribute('href') !== '#main') {
     if (searchModal.open) searchModal.close();
     if (helpModal.open) helpModal.close();
-    closeMenu();
+    if (menuModal.open) menuModal.close();
   }
   const filter = event.target.closest('[data-filter]');
   if (filter) filterPage(filter.dataset.filter);
@@ -507,6 +580,17 @@ document.addEventListener('click',event => {
   }
   if (lab) {
     if (action === 'run') void startRun(lab);
+    if (action === 'stop-run') {
+      activeRun?.abort();
+      showLabStatus('Đã dừng','');
+      byId('lab-log').insertAdjacentHTML('beforeend','<p>Lần chạy đã dừng. Bạn có thể chỉnh mã và chạy lại.</p>');
+    }
+    if (action === 'lab-preview') {
+      const preview = byId('lab-preview');
+      preview.scrollIntoView({block:'start'});
+      preview.focus({preventScroll:true});
+    }
+    if (action === 'back-editor') byId('lab-source').focus();
     if (action === 'runner-help') openHelp(lab);
     if (action === 'export-spec') downloadSpec(lab);
     if (action === 'complete-cli' && !lab.checks.length) {
@@ -515,17 +599,42 @@ document.addEventListener('click',event => {
       toast('Đã cập nhật tiến độ lab.');
     }
     if (action === 'solution') {
-      state.drafts[lab.id] = lab.code;
-      save();
-      byId('lab-source').value = lab.code;
-      byId('lab-source').focus();
+      const editor = byId('lab-source');
+      if (editor.value === lab.code) return;
+      sampleUndo = {value:editor.value,start:editor.selectionStart,end:editor.selectionEnd};
+      setLabDraft(editor,lab.code);
+      byId('result-actions').hidden = true;
+      main.querySelector('[data-action=undo-sample]').hidden = false;
+      editor.focus({preventScroll:true});
+      editor.setSelectionRange(0,0);
+      editor.scrollLeft = 0;
+      editor.scrollTop = 0;
       toast('Đã nạp mã mẫu.');
+    }
+    if (action === 'undo-sample' && sampleUndo !== undefined) {
+      const editor = byId('lab-source');
+      setLabDraft(editor,sampleUndo.value);
+      editor.focus({preventScroll:true});
+      editor.setSelectionRange(sampleUndo.start,sampleUndo.end);
+      sampleUndo = undefined;
+      node.hidden = true;
+      toast('Đã khôi phục mã nháp.');
+    }
+    if (action === 'focus-error') {
+      const editor = byId('lab-source');
+      const lines = editor.value.split('\n');
+      const index = Number(node.dataset.line) - 1;
+      const start = lines.slice(0,index).join('\n').length + Number(index > 0);
+      editor.focus();
+      editor.setSelectionRange(start,start + (lines[index]?.length ?? 0));
+      editor.scrollLeft = 0;
+      editor.scrollTop = Math.max(0,index-2) * parseFloat(getComputedStyle(editor).lineHeight);
     }
     if (action === 'reset-demo') {
       activeRun?.abort();
       byId('lab-frame').contentWindow?.academyDemo?.reset();
-      byId('lab-status').textContent = 'Đang chờ';
-      byId('lab-status').className = '';
+      showLabStatus('Chưa chạy','');
+      byId('result-actions').hidden = true;
       byId('lab-log').innerHTML = '<p>Ứng dụng demo đã được đặt lại.</p>';
     }
   }
@@ -535,31 +644,51 @@ document.addEventListener('input',event => {
   if (event.target.id === 'cheat-search') byId('filtered-list').innerHTML =
     cheatList(event.target.value,main.querySelector('.filter.selected')?.dataset.filter ?? 'all');
   if (event.target.id === 'lab-source') {
-    state.drafts[route.id] = event.target.value;
-    save();
+    setLabDraft(event.target,event.target.value);
+    sampleUndo = undefined;
+    main.querySelector('[data-action=undo-sample]').hidden = true;
+    byId('result-actions').hidden = true;
   }
 });
 document.addEventListener('keydown',event => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !helpModal.open) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !helpModal.open && !menuModal.open) {
     event.preventDefault();
     openSearch();
   }
-  if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
-    closeMenu();
-    byId('topbar').querySelector('[data-action=menu]')?.focus();
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target.id === 'lab-source') {
+    const lab = lookup(labs,route.id);
+    if (lab?.checks.length) {
+      event.preventDefault();
+      void startRun(lab);
+    }
   }
-  if (searchModal.open && event.key === 'Enter' && event.target.id === 'global-search') {
-    event.preventDefault();
-    byId('search-output').querySelector('a')?.click();
+  if (searchModal.open) {
+    const input = byId('global-search');
+    const results = [...byId('search-output').querySelectorAll('a')];
+    const index = results.indexOf(event.target);
+    if (event.key === 'Enter' && event.target === input) {
+      event.preventDefault();
+      results[0]?.click();
+    }
+    if (event.key === 'ArrowDown' && (event.target === input || index >= 0)) {
+      event.preventDefault();
+      results[index+1]?.focus();
+    }
+    if (event.key === 'ArrowUp' && index >= 0) {
+      event.preventDefault();
+      (results[index-1] ?? input).focus();
+    }
   }
 });
-byId('scrim').addEventListener('click',closeMenu);
+matchMedia('(min-width: 761px)').addEventListener('change',event => {
+  if (event.matches && menuModal.open) menuModal.close();
+});
 document.querySelector('.skip').addEventListener('click',event => {
   event.preventDefault();
   main.focus();
   main.scrollIntoView();
 });
-for (const modal of [searchModal,helpModal]) modal.addEventListener('click',event => {
+for (const modal of [searchModal,helpModal,menuModal]) modal.addEventListener('click',event => {
   if (event.target === modal) {
     const box = modal.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) modal.close();
