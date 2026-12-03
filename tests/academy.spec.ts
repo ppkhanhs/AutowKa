@@ -3,7 +3,9 @@ import { labs } from '../dist/labs.js';
 
 test('tìm bài học, lưu bài và giữ tiến độ sau khi tải lại', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Học Playwright qua thực hành');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Học kiểm thử tự động với Playwright');
+  await expect(page.locator('.sample-code')).toContainText('/practice.html?scenario=login');
+  await expect(page.getByRole('link',{name:'Thử bài đăng nhập'})).toHaveAttribute('href','#lab/login');
   await page.keyboard.press('Control+k');
   await page.getByRole('textbox', { name: 'Tìm bài học và lab' }).fill('viet test playwright dau tien');
   await page.getByRole('dialog').getByRole('link', { name: /Viết test Playwright đầu tiên/ }).click();
@@ -93,6 +95,8 @@ test('điều hướng và giao diện sáng ở màn hình điện thoại', as
   await page.emulateMedia({colorScheme:'dark'});
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
+  await expect(page.locator('.sample-code')).toBeHidden();
+  await expect(page.getByRole('link',{name:'Bắt đầu học'})).toBeVisible();
   const quickNav = page.getByRole('navigation', {name:'Điều hướng nhanh'});
   await expect(quickNav.getByRole('link', {name:'Tổng quan'})).toHaveAttribute('aria-current','page');
   await page.getByRole('button', { name: 'Mở menu' }).click();

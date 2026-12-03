@@ -20,7 +20,7 @@ const lookup = (collection,id) => collection.find(item => item.id === id);
 const group = id => lessons.filter(lesson => lesson.module === id);
 const sourceLink = key => `<a class="source-link" target="_blank" rel="noopener" href="${docUrl(key)}">${escape(docs[key][0])} ${icon('external',14)}</a>`;
 const iconbox = (glyph,tone='violet') => `<span class="iconbox tone-${tone}">${icon(glyph,21)}</span>`;
-const badge = level => `<span class="badge ${({'Cơ bản':'basic','Trung cấp':'intermediate','Nâng cao':'advanced'})[level] ?? ''}">${escape(level)}</span>`;
+const badge = level => `<span class="badge">${escape(level)}</span>`;
 const countText = n => String(n).padStart(2,'0');
 const button = (label, href, glyph, kind='primary') =>
   `<a class="button ${kind}" href="${href}">${glyph ? icon(glyph,18) : ''}${escape(label)}</a>`;
@@ -69,13 +69,13 @@ const nextLesson = () => lookup(lessons,state.last && !state.lessons.includes(st
   lessons.find(lesson => !state.lessons.includes(lesson.id)) ?? lessons[0];
 
 const nav = [
-  ['HỌC TẬP',[
+  ['Học tập',[
     ['home','Tổng quan','home'],['learn','Lộ trình học','route'],['labs','Phòng thực hành','flask'],['quiz','Quiz kiểm tra','quiz'],
   ]],
-  ['TÀI NGUYÊN', [
+  ['Tài nguyên', [
     ['cheats','Cheat Sheet','terminal'],['guides','Kinh nghiệm thực tế','layers'],['resources','Tài liệu & Thuật ngữ','book'],
   ]],
-  ['CÁ NHÂN', [['progress','Tiến độ của tôi','chart']]],
+  ['Cá nhân', [['progress','Tiến độ của tôi','chart']]],
 ];
 const navItems = nav.flatMap(([,items]) => items);
 const mobileLabels = {home:'Tổng quan',learn:'Lộ trình',labs:'Thực hành',quiz:'Quiz',progress:'Tiến độ'};
@@ -97,7 +97,7 @@ function chrome() {
   const active = navGroup(route.key);
   const name = navItems.find(row => row[0] === active)?.[1] ?? 'Tổng quan';
   byId('sidebar').innerHTML = `<a href="#home" class="brand" aria-label="Playwright Academy · Tổng quan">
-    <img src="assets/mark.svg" width="39" height="39" alt=""><span>Playwright <span>Academy</span></span></a>
+    <img src="assets/mark.svg" width="37" height="37" alt=""><span>Playwright <span>Academy</span></span></a>
     <nav aria-label="Danh mục học tập">${navLinks(active)}</nav>
     <div class="sidebar-footer"><a class="mini-progress" href="#progress"><div>${icon('chart',17)}<strong>Tiến độ học tập</strong><b>${progress()}%</b></div>
       <div class="progress-track" aria-hidden="true"><span style="width:${progress()}%"></span></div>
@@ -111,7 +111,7 @@ function chrome() {
   </div>`;
   byId('mobile-nav').innerHTML = navItems.filter(([key]) => Object.hasOwn(mobileLabels,key)).map(([key,,glyph]) =>
     `<a href="#${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph,21)}<span>${mobileLabels[key]}</span></a>`).join('');
-  document.querySelector('meta[name=theme-color]').content = state.theme === 'dark' ? '#141121' : '#f8f7fc';
+  document.querySelector('meta[name=theme-color]').content = state.theme === 'dark' ? '#171c19' : '#ffffff';
   document.documentElement.dataset.theme = state.theme;
 }
 function pageHead(glyph,tone,title,desc,label='') {
@@ -124,47 +124,73 @@ function section(title,desc='',href='',label='Xem tất cả') {
 function moduleCard(module) {
   const all = group(module.id);
   const done = all.filter(item => state.lessons.includes(item.id)).length;
-  return `<a href="#module/${module.id}" class="content-card module-card">
-    <div class="card-top">${iconbox(module.icon,module.tone)}${badge(module.level)}</div>
-    <h3>${escape(module.title)}</h3><p>${escape(module.desc)}</p>
-    <div class="card-foot"><span>${icon('book',15)} ${all.length} bài học</span><span>${done ? done + '/' + all.length + ' đã học' : 'Xem học phần'}</span></div></a>`;
+  return `<a href="#module/${module.id}" class="catalog-item module-card">
+    ${iconbox(done === all.length ? 'check' : module.icon,module.tone)}
+    <div class="catalog-copy"><strong class="catalog-title">${escape(module.title)}</strong><p>${escape(module.desc)}</p></div>
+    <div class="catalog-meta">${badge(module.level)}<span>${done ? done + '/' + all.length + ' bài đã học' : all.length + ' bài học'}</span></div></a>`;
 }
 function labCard(lab) {
   const done = state.labs.includes(lab.id);
-  return `<a href="#lab/${lab.id}" class="content-card lab-card">
-    <div class="card-top">${iconbox(lab.icon,lab.tone)}${badge(lab.level)}</div>
-    <h3>${escape(lab.title)}</h3><p>${escape(lab.desc)}</p>
-    <div class="card-foot"><span>${icon(lab.checks.length ? 'code' : 'terminal',15)} ${lab.checks.length ? 'Chạy trên web' : 'Playwright Test'}</span>
-    <span class="${done ? 'positive' : ''}">${done ? icon('check',15) + ' Đã hoàn thành' : 'Mở bài lab'}</span></div></a>`;
+  return `<a href="#lab/${lab.id}" class="catalog-item lab-card">
+    ${iconbox(done ? 'check' : lab.icon,lab.tone)}
+    <div class="catalog-copy"><strong class="catalog-title">${escape(lab.title)}</strong><p>${escape(lab.desc)}</p>
+      ${done ? '<span class="completed-note">Đã hoàn thành</span>' : ''}</div>
+    <div class="catalog-meta">${badge(lab.level)}<span>${lab.checks.length ? 'Chạy trên web' : 'Playwright Test'}</span></div></a>`;
 }
 function stat(glyph,tone,value,label,href) {
   return `<a class="stat" href="${href}">${iconbox(glyph,tone)}<div><strong>${value}</strong><span>${escape(label)}</span></div></a>`;
 }
-function quickCard(label,title,detail,href,glyph,tone) {
-  return `<a class="content-card quick-card" href="${href}">${iconbox(glyph,tone)}
-    <div><span>${escape(label)}</span><h3>${escape(title)}</h3><p>${escape(detail)}</p></div></a>`;
-}
 function home() {
   const lesson = nextLesson();
-  const lab = lookup(labs,state.lastLab) ?? labs[0];
+  const recentLab = lookup(labs,state.lastLab);
+  const featured = [recentLab,...[labs[0],labs[2],labs[5]].filter(item => item !== recentLab)].filter(Boolean).slice(0,3);
   const started = Boolean(state.lessons.length || state.last);
-  return `<section class="hero"><div class="hero-image" aria-hidden="true"></div>
-    <div class="hero-content"><div class="hero-tag">${icon('code',15)} Automation Testing · Tiếng Việt</div>
-    <h1>Học Playwright <span>qua thực hành</span></h1>
-    <p>Từ bài test đầu tiên đến CI/CD. Viết test trên ứng dụng demo và theo dõi tiến độ của bạn.</p>
-    <div class="hero-actions">${button(started ? 'Tiếp tục học' : 'Bắt đầu học','#lesson/' + lesson.id,'play')}
-      ${button('Mở phòng thực hành','#labs','flask','hero-secondary')}</div></div></section>
-    <section class="dashboard-section learning-shortcuts">${section(started ? 'Tiếp tục học tập' : 'Bắt đầu từ đây')}
-      <div class="quick-grid">
-      ${quickCard(started ? 'Bài học tiếp theo' : 'Bài học đầu tiên',lesson.title,lesson.time + ' phút · ' + lookup(modules,lesson.module).title,'#lesson/' + lesson.id,'book','violet')}
-      ${quickCard(state.lastLab ? 'Lab mở gần đây' : 'Lab đầu tiên',lab.title,lab.checks.length ? 'Thực hành trong trình duyệt' : 'Thực hành với Playwright Test','#lab/' + lab.id,'flask','teal')}
-      ${quickCard('Tự đánh giá','Ôn tập bằng quiz',questions.length + ' câu · Có giải thích đáp án','#quiz','quiz','blue')}
-      </div></section>
-    <section class="dashboard-section">${section('Lộ trình học',modules.length + ' học phần · ' + lessons.length + ' bài từ nền tảng đến nâng cao.','#learn','Xem lộ trình')}
-    <div class="cards">${[modules[0],modules[1],modules[3],modules[2],modules[4],modules[5]].map(moduleCard).join('')}</div></section>
-    <section class="dashboard-section">${section('Thực hành với ứng dụng demo','Tự viết locator, thao tác UI và xem test chạy.','#labs','Xem phòng lab')}
-    <div class="cards">${[labs[0],labs[2],labs[5]].map(labCard).join('')}</div></section>
-    <section class="practice-banner"><div>${iconbox('terminal','violet')}<div><h2>Tra nhanh cú pháp Playwright</h2><p>Locators, assertions, mock API và lệnh terminal thường dùng.</p></div></div>${button('Mở Cheat Sheet','#cheats','code','secondary')}</section>`;
+  const completed = state.lessons.length === lessons.length;
+  return `<section class="home-intro">
+    <div class="intro-copy">
+      <p class="intro-context">Playwright Test / TypeScript</p>
+      <h1>Học kiểm thử <span class="intro-phrase">tự động</span> <span class="intro-name">với Playwright</span></h1>
+      <p class="intro-description">Lộ trình tiếng Việt từ bài test đầu tiên đến CI/CD. Viết và chạy test trên các ứng dụng demo ngay trong trình duyệt.</p>
+      <div class="intro-actions">${lessonAction(started,completed,lesson)}${button('Phòng thực hành','#labs','','secondary')}</div>
+      ${started && !completed ? `<p class="intro-note">Bài tiếp theo <strong>${escape(lesson.title)}</strong></p>` : ''}
+    </div>
+    <figure class="sample-code code-block"><figcaption class="code-bar"><span>${icon('file',17)} login.spec.ts</span>
+      <button class="text-button" data-action="copy">${icon('copy',16)} Sao chép</button></figcaption>
+      <pre><code><span class="code-keyword">import</span> { test, expect } <span class="code-keyword">from</span> <span class="code-string">'@playwright/test'</span>;
+
+test(<span class="code-string">'Mở trang đăng nhập'</span>, <span class="code-keyword">async</span> ({ page }) => {
+  <span class="code-keyword">await</span> page.goto(<span class="code-string">'/practice.html?scenario=login'</span>);
+  <span class="code-keyword">await</span> expect(
+    page.getByRole(<span class="code-string">'heading'</span>, { name: <span class="code-string">'Đăng nhập'</span> })
+  ).toBeVisible();
+});</code></pre>
+      <a class="sample-link" href="#lab/login">${icon('flask',17)} Thử bài đăng nhập</a>
+    </figure></section>
+    <div class="home-columns">
+      <section aria-labelledby="home-curriculum">
+        <div class="section-head"><div><h2 id="home-curriculum">Lộ trình học</h2><p>${modules.length} học phần · ${lessons.length} bài học</p></div>
+          <a class="section-link" href="#learn">Xem theo cấp độ</a></div>
+        <div class="catalog-list">${modules.map(moduleCard).join('')}</div>
+      </section>
+      <aside class="home-aside" aria-label="Thực hành và tra cứu">
+        <section aria-labelledby="home-labs">
+          <div class="section-head"><div><h2 id="home-labs">Thực hành</h2><p>${labs.length} bài lab</p></div><a class="section-link" href="#labs">Xem tất cả</a></div>
+          <div class="resource-list">${featured.map(item => `<a href="#lab/${item.id}">${icon(item.icon,19)}
+            <span><strong>${escape(item.title)}</strong><small>${recentLab === item ? 'Mở gần đây' : item.checks.length ? 'Chạy trên web' : 'Playwright Test'}</small></span></a>`).join('')}</div>
+        </section>
+        <section aria-labelledby="home-reference">
+          <div class="section-head"><h2 id="home-reference">Ôn tập và tra cứu</h2></div>
+          <div class="resource-list">
+            <a href="#quiz">${icon('quiz',19)}<span><strong>Quiz kiểm tra</strong><small>${questions.length} câu có giải thích</small></span></a>
+            <a href="#cheats">${icon('terminal',19)}<span><strong>Cheat Sheet</strong><small>Locators, assertions và lệnh CLI</small></span></a>
+          </div>
+        </section>
+      </aside>
+    </div>`;
+}
+function lessonAction(started,completed,lesson) {
+  if (completed) return button('Ôn lại lộ trình','#learn','book');
+  return button(started ? 'Tiếp tục học' : 'Bắt đầu học','#lesson/' + lesson.id,'play');
 }
 function filters(types,label) {
   return `<div class="filters" role="group" aria-label="${escape(label)}"><button class="filter selected" aria-pressed="true" data-filter="all">Tất cả</button>
@@ -173,7 +199,7 @@ function filters(types,label) {
 function library() {
   return pageHead('route','violet','Lộ trình học','8 học phần đi từ tư duy kiểm thử tới thiết kế bộ test có thể vận hành trên CI.') +
     filters(['Cơ bản','Trung cấp','Nâng cao'],'Lọc học phần') +
-    `<div class="cards" id="filtered-list">${modules.map(moduleCard).join('')}</div>`;
+    `<div class="catalog-list" id="filtered-list">${modules.map(moduleCard).join('')}</div>`;
 }
 function lessonRow(lesson,index) {
   const done = state.lessons.includes(lesson.id);
@@ -226,7 +252,7 @@ function lessonPage(lesson) {
 function labLibrary() {
   return pageHead('flask','teal','Phòng thực hành','Thử các tình huống kiểm thử với ứng dụng demo. Mỗi bài có mục tiêu, gợi ý và mã mẫu.') +
     filters(['Cơ bản','Trung cấp','Nâng cao'],'Lọc bài thực hành') +
-    `<div class="cards" id="filtered-list">${labs.map(labCard).join('')}</div>`;
+    `<div class="catalog-list" id="filtered-list">${labs.map(labCard).join('')}</div>`;
 }
 function labPage(lab) {
   const live = lab.checks.length > 0;
