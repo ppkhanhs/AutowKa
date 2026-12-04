@@ -139,6 +139,7 @@ const screens = {
         if (abort.signal.aborted) return;
         data.forEach(({name}) => {
           const node = document.createElement('li');
+          node.dataset.testid = 'api-product';
           node.textContent = name;
           query('ul').append(node);
         });
@@ -148,6 +149,40 @@ const screens = {
       } finally {
         if (!abort.signal.aborted) query('button').disabled = false;
       }
+    });
+  },
+  discount() {
+    root.innerHTML = heading('Mã giảm giá','SAVE10 giảm 10% khi tạm tính từ 500.000 ₫. Số tiền giảm làm tròn đến đồng.') + `
+      <form><label>Tạm tính (VND)<input type="number" name="subtotal" min="0" max="1000000000" step="1" required></label>
+      <label>Mã ưu đãi<input name="code" required></label>
+      <button>Áp dụng mã</button>${status('discount-status')}</form>
+      <p><strong data-testid="payable">Tổng thanh toán: 0 ₫</strong></p>`;
+    listen('form','submit',event => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const subtotal = Number(data.get('subtotal'));
+      const validCode = String(data.get('code')).trim().toUpperCase() === 'SAVE10';
+      const eligible = validCode && subtotal >= 500_000;
+      const total = eligible ? subtotal - Math.round(subtotal * 0.1) : subtotal;
+      const message = !validCode ? 'Mã ưu đãi không hợp lệ' :
+        eligible ? 'Áp dụng mã SAVE10' : 'Đơn hàng chưa đạt 500.000 ₫';
+      show('discount-status',message,eligible ? 'success' : 'error');
+      query('[data-testid="payable"]').textContent = 'Tổng thanh toán: ' + total.toLocaleString('vi-VN') + ' ₫';
+    });
+  },
+  permissions() {
+    root.innerHTML = heading('Yêu cầu hoàn tiền','Chọn một vai trò mô phỏng để kiểm tra điều khiển trên giao diện.') + `
+      <label>Vai trò thử nghiệm<select><option value="viewer">Người xem</option><option value="manager">Quản lý</option></select></label>
+      <p>Đơn QA-2048 · Yêu cầu hoàn tiền 320.000 ₫</p>
+      <button data-testid="approve-refund" disabled>Phê duyệt hoàn tiền</button>${status('refund-status','Đang chờ phê duyệt')}`;
+    let approved = false;
+    const update = () => { query('button').disabled = approved || query('select').value !== 'manager'; };
+    listen('select','change',update);
+    listen('button','click',() => {
+      if (query('button').disabled) return;
+      approved = true;
+      update();
+      show('refund-status','Yêu cầu đã được phê duyệt');
     });
   },
   frame() {

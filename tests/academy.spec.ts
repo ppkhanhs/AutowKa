@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { labs } from '../dist/labs.js';
+import { lessons } from '../dist/content.js';
+import { questions } from '../dist/questions.js';
+import { courseCatalog } from '../dist/course-review.js';
 
 test('tìm bài học, lưu bài và giữ tiến độ sau khi tải lại', async ({ page }) => {
   await page.goto('/');
@@ -7,7 +10,7 @@ test('tìm bài học, lưu bài và giữ tiến độ sau khi tải lại', as
   await expect(page.locator('.sample-code')).toContainText('/practice.html?scenario=login');
   await expect(page.getByRole('link',{name:'Thử bài đăng nhập'})).toHaveAttribute('href','#lab/login');
   await page.keyboard.press('Control+k');
-  await page.getByRole('textbox', { name: 'Tìm bài học và lab' }).fill('viet test playwright dau tien');
+  await page.getByRole('textbox', { name: 'Tìm bài học, bài lab hoặc khóa học' }).fill('viet test playwright dau tien');
   await page.getByRole('dialog').getByRole('link', { name: /Viết test Playwright đầu tiên/ }).click();
   await page.getByRole('button', { name: 'Lưu bài' }).click();
   await page.getByRole('button', { name: 'Đánh dấu hoàn thành' }).click();
@@ -16,7 +19,7 @@ test('tìm bài học, lưu bài và giữ tiến độ sau khi tải lại', as
   await expect(page.getByRole('button', { name: 'Đã hoàn thành' })).toBeVisible();
   await page.getByRole('navigation').getByRole('link', { name: 'Tiến độ của tôi' }).click();
   await expect(page.getByRole('link', { name: /Viết test Playwright đầu tiên/ })).toBeVisible();
-  await expect(page.getByText('1/33')).toBeVisible();
+  await expect(page.getByText('1/' + lessons.length, { exact: true })).toBeVisible();
 });
 
 for (const lab of labs.filter(item => item.checks.length)) {
@@ -61,21 +64,38 @@ test('lab cục bộ xuất spec, lưu bản nháp và cho phép xác nhận đ�
 });
 
 test('quiz giải thích từng câu, ghi nhận điểm và ôn câu sai', async ({ page }) => {
+  const startQuestions = questions.filter(question => question.module === 'start');
   await page.goto('/#quiz');
   await page.getByLabel('Chủ đề').selectOption('start');
   await page.getByRole('button', { name: 'Bắt đầu quiz' }).click();
-  await expect(page.getByText('Câu 1 / 4')).toBeVisible();
-  for (let i = 0; i < 4; i++) {
-    await page.locator('.quiz-option').first().click();
+  await expect(page.getByText('Câu 1 / ' + startQuestions.length)).toBeVisible();
+  for (const [i,question] of startQuestions.entries()) {
+    const answer = i === 0 ? question.options[1] : question.correct;
+    await page.locator('.quiz-options').getByText(answer, { exact: true }).click();
     await expect(page.locator('.quiz-feedback')).toBeVisible();
-    await page.getByRole('button', { name: i === 3 ? 'Xem kết quả' : 'Câu tiếp theo' }).click();
+    await page.getByRole('button', { name: i === startQuestions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo' }).click();
   }
   await expect(page.getByRole('heading', { name: 'Kết quả quiz' })).toBeVisible();
-  await expect(page.locator('.large-score')).toHaveText('1/4');
+  const correct = startQuestions.length - 1;
+  await expect(page.locator('.large-score')).toHaveText(correct + '/' + startQuestions.length);
   await page.getByRole('button', { name: 'Ôn câu sai' }).click();
-  await expect(page.getByText('Câu 1 / 3')).toBeVisible();
+  await expect(page.getByText('Câu 1 / 1')).toBeVisible();
   await page.goto('/#progress');
-  await expect(page.getByText('25%', { exact: true })).toBeVisible();
+  await expect(page.getByText(Math.round(correct / startQuestions.length * 100) + '%', { exact: true })).toBeVisible();
+});
+
+test('đối chiếu khóa học có nguồn, lọc theo stack và mở từ tìm kiếm', async ({ page }) => {
+  await page.goto('/#courses');
+  await expect(page.getByRole('heading', { name: 'Đối chiếu khóa học' })).toBeVisible();
+  await expect(page.locator('#filtered-list article')).toHaveCount(courseCatalog.length);
+  await page.getByRole('button', { name: 'Theo stack' }).click();
+  await expect(page.locator('#filtered-list article')).toHaveCount(courseCatalog.filter(item => item.track === 'Theo stack').length);
+  await expect(page.getByRole('link', { name: 'Đọc đề cương gốc · Playwright Python and Pytest for Web Automation Testing' }))
+    .toHaveAttribute('href', /^https:\/\/www\.coursera\.org\/learn\//);
+  await page.keyboard.press('Control+k');
+  await page.getByRole('textbox', { name: 'Tìm bài học, bài lab hoặc khóa học' }).fill('Playwright Power Techniques');
+  await page.getByRole('dialog').getByRole('link', { name: /Playwright Power Techniques/ }).click();
+  await expect(page.locator('#course-coursera-power')).toBeFocused();
 });
 
 test('lọc tài liệu và tải bộ thực hành', async ({ page, request }) => {
@@ -115,7 +135,7 @@ test('tìm kiếm hỗ trợ phím mũi tên và trả focus khi đóng', async 
   await page.goto('/');
   const search = page.getByRole('button',{name:/Tìm bài học/});
   await search.click();
-  const input = page.getByRole('textbox',{name:'Tìm bài học và lab'});
+  const input = page.getByRole('textbox',{name:'Tìm bài học, bài lab hoặc khóa học'});
   await input.fill('khongco001');
   await expect(page.getByRole('dialog').getByRole('status')).toHaveText('0 kết quả');
   await input.fill('viet test playwright dau tien');

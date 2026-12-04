@@ -92,6 +92,68 @@ await expect(button).toBeFocused();
 await button.press('Enter');
 await expect(page.getByRole('status')).toHaveText('Đã đăng ký nhận tin');`,
     [['subscribe','toBeFocused'], ['keyboard-status','toHaveText','Đã đăng ký nhận tin']]),
+  base('discount','Giá trị biên của mã giảm giá','Trung cấp','target','teal','So sánh hai giá trị sát nhau và kiểm tra cả thông báo lẫn tổng tiền.',
+    'Thử SAVE10 với 499999 đồng. Xác minh “Đơn hàng chưa đạt 500.000 ₫” và tổng 499.999 ₫. Thử tiếp với đúng 500000 đồng, xác minh “Áp dụng mã SAVE10” và tổng 450.000 ₫.',
+    'Tạo biến locator cho ô tạm tính, nút và vùng tổng. Mỗi lần đổi tạm tính cần bấm “Áp dụng mã” trước assertion.',
+    `const amount = page.getByLabel('Tạm tính (VND)');
+const apply = page.getByRole('button', { name: 'Áp dụng mã' });
+const total = page.getByTestId('payable');
+await page.getByLabel('Mã ưu đãi').fill('SAVE10');
+await amount.fill('499999');
+await apply.click();
+await expect(page.getByRole('status')).toHaveText('Đơn hàng chưa đạt 500.000 ₫');
+await expect(total).toHaveText('Tổng thanh toán: 499.999 ₫');
+await amount.fill('500000');
+await apply.click();
+await expect(page.getByRole('status')).toHaveText('Áp dụng mã SAVE10');
+await expect(total).toHaveText('Tổng thanh toán: 450.000 ₫');`,
+    [['discount-status','toHaveText','Đơn hàng chưa đạt 500.000 ₫'], ['payable','toHaveText','Tổng thanh toán: 499.999 ₫'],
+      ['discount-status','toHaveText','Áp dụng mã SAVE10'], ['payable','toHaveText','Tổng thanh toán: 450.000 ₫']]),
+  base('permissions','Phân quyền trên giao diện','Trung cấp','layers','blue','Dùng hai vai trò mô phỏng để kiểm tra luồng phê duyệt hoàn tiền.',
+    'Chọn Người xem và xác nhận nút phê duyệt bị khóa. Chuyển sang Quản lý, xác nhận có thể bấm nút rồi kiểm tra thông báo “Yêu cầu đã được phê duyệt”.',
+    'Dùng selectOption với viewer và manager. Kiểm tra đây là phân quyền trên giao diện mô phỏng. API của ứng dụng thật cần test quyền riêng.',
+    `const role = page.getByLabel('Vai trò thử nghiệm');
+const approve = page.getByRole('button', { name: 'Phê duyệt hoàn tiền' });
+await role.selectOption('viewer');
+await expect(approve).toBeDisabled();
+await role.selectOption('manager');
+await expect(approve).toBeEnabled();
+await approve.click();
+await expect(page.getByRole('status')).toHaveText('Yêu cầu đã được phê duyệt');`,
+    [['approve-refund','toBeDisabled'], ['approve-refund','toBeEnabled'],
+      ['refund-status','toHaveText','Yêu cầu đã được phê duyệt']]),
+  base('api-recovery','Phục hồi giao diện sau lỗi 503','Trung cấp','network','teal','Kiểm tra người dùng có thể gọi lại API và thấy danh sách đầy đủ.',
+    'Gọi API với chế độ 503 và kiểm tra “Không thể tải dữ liệu”. Đổi sang 200, gọi lại và kiểm tra “Đã tải 3 sản phẩm” cùng 3 phần tử trong danh sách.',
+    'Hãy assert lỗi trước khi đổi chế độ. Dùng toHaveCount(3) sau khi kiểm tra trạng thái thành công.',
+    `const mode = page.getByLabel('Phản hồi mô phỏng');
+const load = page.getByRole('button', { name: 'Gọi API' });
+const status = page.getByRole('status');
+await mode.selectOption('error');
+await load.click();
+await expect(status).toHaveText('Không thể tải dữ liệu');
+await mode.selectOption('ok');
+await load.click();
+await expect(status).toHaveText('Đã tải 3 sản phẩm');
+await expect(page.getByRole('listitem')).toHaveCount(3);`,
+    [['api-status','toHaveText','Không thể tải dữ liệu'], ['api-status','toHaveText','Đã tải 3 sản phẩm'],
+      ['api-product','toHaveCount',3]], 'network'),
+  base('api-contract','Hợp đồng dữ liệu danh mục','Trung cấp','book','blue','Kiểm tra status, kiểu nội dung, trường bắt buộc và giá trị khi dùng Playwright Test.',
+    'Gọi GET /api/products.json. Xác minh HTTP thành công, content type JSON, có sản phẩm, ID kiểu số và duy nhất, tên kiểu chuỗi, giá kiểu số không âm. Chạy spec bằng Playwright Test trên máy.',
+    'Dùng page.request trong spec tải về. Kiểm tra mỗi dòng trước khi kiểm tra tính duy nhất của ID.',
+    `const url = new URL('/api/products.json', page.url()).href;
+const response = await page.request.get(url);
+await expect(response).toBeOK();
+expect(response.headers()['content-type']).toContain('application/json');
+const products = await response.json();
+expect(Array.isArray(products)).toBe(true);
+expect(products.length).toBeGreaterThan(0);
+for (const product of products) {
+  expect(product).toMatchObject({
+    id: expect.any(Number), name: expect.any(String), price: expect.any(Number),
+  });
+  expect(product.price).toBeGreaterThanOrEqual(0);
+}
+expect(new Set(products.map(product => product.id)).size).toBe(products.length);`, [], 'network'),
   base('popup','Popup hóa đơn','Nâng cao','panel','orange','Đợi tab mới bằng sự kiện popup trong Playwright Test.',
     'Mở hóa đơn trong tab mới và kiểm tra heading “Hóa đơn mẫu”. Kịch bản này dùng sự kiện browser trong Playwright Test.',
     'Đăng ký page.waitForEvent("popup") trước khi click.',

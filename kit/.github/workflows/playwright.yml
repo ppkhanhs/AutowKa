@@ -1,0 +1,31 @@
+name: Playwright release checks
+
+on: [pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke for pull requests
+        if: github.event_name == 'pull_request'
+        run: npm test -- tests/release.spec.ts --grep @smoke --retries=1 --fail-on-flaky-tests
+      - name: Full suite when requested
+        if: github.event_name == 'workflow_dispatch'
+        run: npm test
+      - uses: actions/upload-artifact@v5
+        if: '!cancelled()'
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

@@ -1,3 +1,5 @@
+import { careerLessons } from './career-lessons.js';
+
 export const docs = {
   intro: ['Cài đặt Playwright', 'intro'],
   writing: ['Viết test', 'writing-tests'],
@@ -32,8 +34,14 @@ export const docs = {
   emulation: ['Emulation', 'emulation'],
   cli: ['CLI reference', 'test-cli'],
   codegen: ['Test generator', 'codegen'],
+  annotations: ['Tags và annotations', 'test-annotations'],
+  docker: ['Docker', 'docker'],
+  git: ['Git tutorial', 'https://git-scm.com/docs/gittutorial'],
+  istqb: ['ISTQB CTFL và thiết kế test', 'https://istqb.org/certifications/certified-tester-foundation-level-ctfl-v4-0/'],
+  graphql: ['GraphQL response', 'https://graphql.org/learn/response/'],
+  sql: ['PostgreSQL SELECT', 'https://www.postgresql.org/docs/current/tutorial-select.html'],
 };
-export const docUrl = key => 'https://playwright.dev/docs/' + docs[key][1];
+export const docUrl = key => new URL(docs[key][1], 'https://playwright.dev/docs/').href;
 
 export const modules = [
   {id:'start', title:'Nền tảng Automation', desc:'Tư duy kiểm thử, TypeScript và bài test Playwright đầu tiên.', level:'Cơ bản', icon:'rocket', tone:'violet'},
@@ -41,6 +49,7 @@ export const modules = [
   {id:'browser', title:'Browser Interactions', desc:'Làm việc với iframe, popup, hộp thoại và tệp.', level:'Trung cấp', icon:'panel', tone:'teal'},
   {id:'api', title:'API & Network Testing', desc:'Kiểm tra HTTP, giả lập phản hồi và chuẩn bị dữ liệu test.', level:'Trung cấp', icon:'network', tone:'pink'},
   {id:'architecture', title:'Kiến trúc bộ test', desc:'Thiết kế fixtures, quản lý đăng nhập và tổ chức test để dễ bảo trì.', level:'Trung cấp', icon:'layers', tone:'violet'},
+  {id:'work', title:'Thiết kế test theo yêu cầu', desc:'Đọc tiêu chí chấp nhận, chọn giá trị biên và đối chiếu dữ liệu khi cần.', level:'Trung cấp', icon:'quiz', tone:'teal'},
   {id:'debug', title:'Debug & Flaky Tests', desc:'Đọc trace, điều tra lỗi ngẫu nhiên và kiểm soát thời gian.', level:'Nâng cao', icon:'bug', tone:'orange'},
   {id:'ci', title:'CI/CD & Báo cáo', desc:'Chạy đa trình duyệt, chia shard và đưa báo cáo vào pipeline.', level:'Nâng cao', icon:'git', tone:'blue'},
   {id:'quality', title:'Chiến lược kiểm thử', desc:'Visual testing, accessibility, test matrix và dự án tổng hợp.', level:'Nâng cao', icon:'target', tone:'teal'},
@@ -278,9 +287,11 @@ expect(results.violations).toEqual([]);`,'a11y','keyboard'],
 });`,'practices','shop'],
 ];
 
-export const lessons = lessonData.map(([id, module, title, time, explanation, workflow, pitfall, code, doc, lab]) => ({
-  id, module, title, time, explanation, workflow, pitfall, code, doc, lab,
-}));
+const allLessons = [...lessonData, ...careerLessons];
+export const lessons = modules.flatMap(({ id }) => allLessons.filter(row => row[1] === id))
+  .map(([id, module, title, time, explanation, workflow, pitfall, code, doc, lab, language]) => ({
+    id, module, title, time, explanation, workflow, pitfall, code, doc, lab, language,
+  }));
 
 export const reference = [
   ['Locators','Tìm nút theo tên',`page.getByRole('button', { name: 'Lưu' })`,'locators'],
@@ -308,6 +319,10 @@ export const reference = [
   ['CLI','Cài Chromium cho CI Linux',`npx playwright install --with-deps chromium`,'ci'],
   ['CLI','Chạy một shard của suite',`npx playwright test --shard=2/4`,'sharding'],
   ['CLI','Ghi thao tác thành mã',`npx playwright codegen "http://localhost:4173/practice.html?scenario=login"`,'codegen'],
+  ['CLI','Liệt kê smoke test đã được chọn',`npx playwright test tests/release.spec.ts --grep @smoke --list`,'cli'],
+  ['CLI','Chặn smoke CI khi có flaky test',`npx playwright test --grep @smoke --retries=1 --fail-on-flaky-tests`,'cli'],
+  ['Network','Chỉ mock lỗi của request đầu tiên',`await page.route('**/api/products.json', route => route.fulfill({ status: 503 }), { times: 1 });`,'network'],
+  ['Network','Phát lại một endpoint từ HAR',`await page.routeFromHAR('fixtures/catalog.har', { url: '**/api/products.json' });`,'mock'],
   ['Cấu hình','Lưu trace tại lần retry đầu',`use: { trace: 'on-first-retry' }`,'config'],
   ['Cấu hình','Chặn test.only trên CI',`forbidOnly: !!process.env.CI`,'config'],
   ['Cấu hình','Tái sử dụng đăng nhập',`use: { storageState: 'playwright/.auth/user.json' }`,'auth'],
@@ -315,16 +330,20 @@ export const reference = [
 ];
 
 export const glossary = [
+  ['Acceptance criteria','Điều kiện để một hành vi đáp ứng yêu cầu, kèm kết quả có thể quan sát hoặc kiểm tra.'],
+  ['API contract','Tập kỳ vọng client và server cùng dựa vào, chẳng hạn mã trạng thái, schema và quy tắc lỗi.'],
   ['Actionability','Nhóm điều kiện để hành động như click có thể diễn ra, ví dụ phần tử hiển thị, ổn định, nhận sự kiện và được bật.'],
   ['Assertion','Phép kiểm tra kết quả thực tế so với kỳ vọng. Web-first assertion có thể chờ trạng thái UI đạt điều kiện.'],
   ['Baseline','Ảnh chụp đã duyệt dùng làm mốc so sánh trong visual testing.'],
   ['BrowserContext','Phiên browser cô lập cookie và storage, có thể chứa một hoặc nhiều Page.'],
+  ['Decision table','Bảng kết hợp các điều kiện đầu vào với kết quả mong đợi để phát hiện kịch bản còn thiếu.'],
   ['Fixture','Tài nguyên cấp cho test, đi kèm setup và teardown theo scope.'],
   ['Flaky test','Test có kết quả thay đổi giữa các lần chạy trong cùng điều kiện kỳ vọng.'],
   ['HAR','Định dạng lưu bản ghi request và response HTTP, có thể dùng để tái hiện lưu lượng phù hợp.'],
   ['Locator','Mô tả cách tìm phần tử, được phân giải tại thời điểm tương tác hoặc assertion.'],
   ['Mock','Phản hồi thay thế có kiểm soát, ví dụ API trả lỗi 503 để kiểm tra giao diện xử lý lỗi.'],
   ['Project','Một nhóm cấu hình chạy test, chẳng hạn browser, thiết bị hoặc quyền người dùng.'],
+  ['Quality gate','Điều kiện CI cần đạt trước khi chuyển sang bước như merge hoặc phát hành.'],
   ['Reporter','Thành phần xuất kết quả test dưới dạng HTML, JUnit, JSON hoặc định dạng khác.'],
   ['Shard','Một phần bộ test có thể chạy ở CI job riêng để giảm tổng thời gian.'],
   ['Smoke test','Tập kiểm tra ngắn cho các hành vi quan trọng cần có trước khi chạy sâu hơn.'],

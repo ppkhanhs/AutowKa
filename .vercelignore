@@ -1,0 +1,7 @@
+/.openai/
+/kit/
+/tests/
+/playwright-report/
+/test-results/
+/playwright.config.ts
+/server.mjs

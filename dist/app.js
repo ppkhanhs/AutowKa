@@ -3,6 +3,7 @@ import {modules, lessons, docs, docUrl, reference, glossary} from './content.js'
 import {questions, fieldGuides} from './questions.js';
 import {labs, labPath, writeSpec} from './labs.js';
 import {runLab} from './runner.js';
+import {courseTracks, courseCatalog, careerSignals, curriculumAudit} from './course-review.js';
 
 const byId = id => document.getElementById(id);
 const main = byId('main');
@@ -74,6 +75,7 @@ const nav = [
   ]],
   ['Tài nguyên', [
     ['cheats','Cheat Sheet','terminal'],['guides','Kinh nghiệm thực tế','layers'],['resources','Tài liệu & Thuật ngữ','book'],
+    ['courses','Đối chiếu khóa học','target'],
   ]],
   ['Cá nhân', [['progress','Tiến độ của tôi','chart']]],
 ];
@@ -105,7 +107,7 @@ function chrome() {
   byId('topbar').innerHTML = `<div class="top-inner">
     <button type="button" class="icon-button mobile-menu" data-action="menu" aria-label="Mở menu" aria-haspopup="dialog" aria-controls="menu-dialog">${icon('menu',21)}</button>
     <div class="breadcrumb"><a href="#home" aria-label="Về trang tổng quan"><img src="assets/mark.svg" width="25" height="25" alt=""></a><span>Học viện</span>${icon('chevron',14)}<strong>${escape(name)}</strong></div>
-    <button type="button" class="search-trigger" data-action="search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${icon('search',19)}<span>Tìm bài học, bài lab…</span><kbd>${searchShortcut}</kbd></button>
+    <button type="button" class="search-trigger" data-action="search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${icon('search',19)}<span>Tìm bài học, khóa học…</span><kbd>${searchShortcut}</kbd></button>
     ${iconButton(state.theme === 'light' ? 'Bật giao diện tối' : 'Bật giao diện sáng','theme',state.theme === 'light' ? 'moon' : 'sun','theme-button')}
     <a href="#progress" class="profile" aria-label="Tiến độ của tôi" title="Tiến độ của tôi">${icon('chart',18)}</a>
   </div>`;
@@ -156,7 +158,7 @@ function home() {
     </div>
     <figure class="sample-code code-block"><figcaption class="code-bar"><span>${icon('file',17)} login.spec.ts</span>
       <button class="text-button" data-action="copy">${icon('copy',16)} Sao chép</button></figcaption>
-      <pre><code><span class="code-keyword">import</span> { test, expect } <span class="code-keyword">from</span> <span class="code-string">'@playwright/test'</span>;
+      <pre tabindex="0"><code><span class="code-keyword">import</span> { test, expect } <span class="code-keyword">from</span> <span class="code-string">'@playwright/test'</span>;
 
 test(<span class="code-string">'Mở trang đăng nhập'</span>, <span class="code-keyword">async</span> ({ page }) => {
   <span class="code-keyword">await</span> page.goto(<span class="code-string">'/practice.html?scenario=login'</span>);
@@ -183,6 +185,7 @@ test(<span class="code-string">'Mở trang đăng nhập'</span>, <span class="c
           <div class="resource-list">
             <a href="#quiz">${icon('quiz',19)}<span><strong>Quiz kiểm tra</strong><small>${questions.length} câu có giải thích</small></span></a>
             <a href="#cheats">${icon('terminal',19)}<span><strong>Cheat Sheet</strong><small>Locators, assertions và lệnh CLI</small></span></a>
+            <a href="#courses">${icon('target',19)}<span><strong>Đối chiếu khóa học</strong><small>Các nội dung nên học để đi làm</small></span></a>
           </div>
         </section>
       </aside>
@@ -197,7 +200,7 @@ function filters(types,label) {
     ${types.map(type => `<button class="filter" aria-pressed="false" data-filter="${escape(type)}">${escape(type)}</button>`).join('')}</div>`;
 }
 function library() {
-  return pageHead('route','violet','Lộ trình học','8 học phần đi từ tư duy kiểm thử tới thiết kế bộ test có thể vận hành trên CI.') +
+  return pageHead('route','violet','Lộ trình học',modules.length + ' học phần đi từ tư duy kiểm thử tới thiết kế bộ test có thể vận hành trên CI.') +
     filters(['Cơ bản','Trung cấp','Nâng cao'],'Lọc học phần') +
     `<div class="catalog-list" id="filtered-list">${modules.map(moduleCard).join('')}</div>`;
 }
@@ -222,7 +225,7 @@ function modulePage(module) {
 function codeBlock(code, lang='TypeScript') {
   return `<div class="code-block"><div class="code-bar"><span>${icon('code',17)} ${lang}</span>
     <button class="text-button copy-code" data-action="copy">${icon('copy',16)} Sao chép</button></div>
-    <pre><code>${escape(code)}</code></pre></div>`;
+    <pre tabindex="0"><code>${escape(code)}</code></pre></div>`;
 }
 function lessonPage(lesson) {
   const module = lookup(modules,lesson.module);
@@ -240,7 +243,7 @@ function lessonPage(lesson) {
     <button class="text-button ${saved ? 'bookmarked' : ''}" data-action="bookmark" aria-pressed="${saved}">${icon('bookmark',17)} ${saved ? 'Đã lưu' : 'Lưu bài'}</button></div>
     <section><h2>Khái niệm</h2><p>${escape(lesson.explanation)}</p></section>
     <section><h2>Cách áp dụng</h2><p>${escape(lesson.workflow)}</p></section>
-    <section><h2>Ví dụ</h2>${codeBlock(lesson.code, ['setup','codegen','debugging','flake','shards'].includes(lesson.id) ? 'Terminal' : lesson.id === 'pipeline' ? 'YAML' : 'TypeScript')}</section>
+    <section><h2>Ví dụ</h2>${codeBlock(lesson.code, lesson.language ?? (['setup','codegen','debugging','flake','shards'].includes(lesson.id) ? 'Terminal' : lesson.id === 'pipeline' ? 'YAML' : 'TypeScript'))}</section>
     <aside class="tip">${icon('bulb',22)}<div><h3>Lỗi thường gặp</h3><p>${escape(lesson.pitfall)}</p></div></aside>
     <div class="lesson-source">${sourceLink(lesson.doc)}</div>
     <div class="lesson-actions"><button class="button ${done ? 'secondary' : 'primary'}" data-action="complete" aria-pressed="${done}">${icon('checkCircle',18)} ${done ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</button>
@@ -345,8 +348,51 @@ function resourcePage() {
   return pageHead('book','teal','Tài liệu & Thuật ngữ','Đọc tài liệu Playwright gốc và tra các khái niệm sẽ gặp trong công việc.') +
     `<section class="practice-banner"><div>${iconbox('download','violet')}<div><h2>Bộ demo và bài test cho máy của bạn</h2><p>Chạy demo cục bộ với Node.js và thử các spec bằng Playwright Test.</p></div></div>
     <a class="button secondary" href="assets/playwright-demo-kit.zip" download>${icon('download',18)} Tải bộ thực hành</a></section>
+    <section class="practice-banner"><div>${iconbox('target','teal')}<div><h2>Đề cương từ nhiều nền tảng</h2><p>Xem một chủ đề được dạy ở đâu và áp dụng vào công việc nào.</p></div></div>
+    ${button('Xem đối chiếu','#courses','','secondary')}</section>
     <section class="dashboard-section">${section('Tài liệu chính thức')}<div class="doc-grid">${Object.keys(docs).map(sourceLink).join('')}</div></section>
     <section class="dashboard-section">${section('Thuật ngữ')}<dl class="glossary">${glossary.map(([name,desc]) => `<div><dt>${escape(name)}</dt><dd>${escape(desc)}</dd></div>`).join('')}</dl></section>`;
+}
+function courseCards(track='all') {
+  return courseCatalog.filter(course => track === 'all' || course.track === track).map(course =>
+    `<article class="content-card review-entry" id="course-${course.id}" tabindex="-1">
+      <div class="review-meta"><span>${escape(course.platform)}</span>${badge(course.track)}</div>
+      <h3>${escape(course.title)}</h3>
+      <p><strong>Nội dung</strong> ${escape(course.topics)}</p>
+      <p><strong>Ứng dụng</strong> ${escape(course.fit)}</p>
+      <a class="source-link" href="${escape(course.url)}" target="_blank" rel="noopener" aria-label="${escape('Đọc đề cương gốc · ' + course.title)}">Đọc đề cương gốc</a>
+    </article>`).join('');
+}
+function coursesPage() {
+  const platformCount = new Set(courseCatalog.map(item => item.platform)).size;
+  return pageHead('target','teal','Đối chiếu khóa học','So sánh đề cương học với kỹ năng cần cho công việc Automation QA.') +
+    `<div class="review-note"><strong>${courseCatalog.length} khóa học và chuỗi bài giảng · ${platformCount} nền tảng</strong>
+      <p>Đối chiếu ngày 04/12/2026 theo đề cương công khai và mô tả tuyển dụng mẫu. Một khóa nhập môn đủ để viết test đầu tiên. Khi làm việc trong dự án, ưu tiên thiết kế case, API và dữ liệu, Git, CI và phân tích lỗi.</p></div>
+    <section class="dashboard-section" aria-labelledby="review-audit">
+      <div class="section-head"><h2 id="review-audit">Giáo trình đã có gì và bổ sung gì?</h2></div>
+      <div class="review-list-wide">${curriculumAudit.map(([topic,before,added,lesson]) =>
+        `<article class="content-card review-entry">
+          <h3>${escape(topic)}</h3>
+          <p><strong>Trước đây</strong> ${escape(before)}</p>
+          <p><strong>Bổ sung</strong> ${escape(added)}</p>
+          <a class="source-link" href="#lesson/${lesson}">${escape(lookup(lessons,lesson).title)}</a>
+        </article>`).join('')}</div>
+    </section>
+    <section class="dashboard-section" aria-labelledby="review-courses">
+      <div class="section-head"><h2 id="review-courses">Khóa học và bài giảng tham khảo</h2></div>
+      ${filters(courseTracks,'Lọc khóa học')}
+      <div class="review-list-wide" id="filtered-list">${courseCards()}</div>
+    </section>
+    <section class="dashboard-section" aria-labelledby="review-jobs">
+      <div class="section-head"><div><h2 id="review-jobs">Yêu cầu từ công việc</h2><p>Ví dụ từ ba mô tả vị trí để xác định kỹ năng nào nên ưu tiên.</p></div></div>
+      <div class="review-list-wide">${careerSignals.map(job => `<article class="content-card review-entry">
+        <div class="review-meta">${escape(job.company)}</div><h3>${escape(job.role)}</h3><p>${escape(job.focus)}</p>
+        <a class="source-link" href="${escape(job.url)}" target="_blank" rel="noopener" aria-label="${escape('Xem mô tả vị trí tại ' + job.company)}">Xem mô tả vị trí</a></article>`).join('')}</div>
+    </section>
+    <section class="dashboard-section review-note" aria-labelledby="review-optional">
+      <h2 id="review-optional">Chọn theo stack của đội</h2>
+      <p>Học Cucumber khi đội duy trì kịch bản Gherkin. Chọn Python, Java hoặc .NET theo runner của dự án. Đi sâu vào GraphQL, SQL, mobile thật hoặc performance khi sản phẩm và vai trò yêu cầu. Với performance tải cao, chọn công cụ chuyên dụng như k6 hoặc JMeter.</p>
+    </section>`;
 }
 function empty(message) {
   return `<div class="empty">${icon('search',25)}<p>${escape(message)}</p></div>`;
@@ -376,7 +422,7 @@ function render({navigate=false, focus=''}={}) {
     if (menuModal.open) menuModal.close();
   }
   chrome();
-  const pages = {home, learn:library, labs:labLibrary, quiz:quizPage, cheats:cheatPage, guides:guidesPage, resources:resourcePage, progress:progressPage};
+  const pages = {home, learn:library, labs:labLibrary, quiz:quizPage, cheats:cheatPage, guides:guidesPage, resources:resourcePage, courses:coursesPage, progress:progressPage};
   if (route.key === 'module') {
     const module = lookup(modules,route.id);
     main.innerHTML = module ? modulePage(module) : library();
@@ -394,8 +440,12 @@ function render({navigate=false, focus=''}={}) {
   }
   document.title = (main.querySelector('h1')?.textContent || 'Học Automation Testing') + ' · Playwright Academy';
   if (navigate) {
-    window.scrollTo(0,0);
-    main.focus({preventScroll:true});
+    const course = route.key === 'courses' && lookup(courseCatalog,route.id);
+    if (course) byId('course-' + course.id).focus();
+    else {
+      window.scrollTo(0,0);
+      main.focus({preventScroll:true});
+    }
   } else if (focus) main.querySelector(focus)?.focus({preventScroll:true});
 }
 function openMenu() {
@@ -413,15 +463,17 @@ function filterPage(type) {
   if (route.key === 'learn') byId('filtered-list').innerHTML = modules.filter(m => type === 'all' || m.level === type).map(moduleCard).join('');
   if (route.key === 'labs') byId('filtered-list').innerHTML = labs.filter(l => type === 'all' || l.level === type).map(labCard).join('');
   if (route.key === 'cheats') byId('filtered-list').innerHTML = cheatList(byId('cheat-search').value,type);
+  if (route.key === 'courses') byId('filtered-list').innerHTML = courseCards(type);
 }
 const searchIndex = [
   ...lessons.map(item => ({title:item.title,tag:'Bài học',href:'#lesson/' + item.id,glyph:'book',text:[item.explanation,item.workflow,item.code].join(' ')})),
   ...modules.map(item => ({title:item.title,tag:'Học phần',href:'#module/' + item.id,glyph:item.icon,text:item.desc})),
   ...labs.map(item => ({title:item.title,tag:'Bài lab',href:'#lab/' + item.id,glyph:'flask',text:item.desc + ' ' + item.task})),
+  ...courseCatalog.map(item => ({title:item.title,tag:'Khóa học',href:'#courses/' + item.id,glyph:'target',text:item.platform + ' ' + item.topics})),
   ...navItems.map(([id,title,glyph]) => ({title,tag:'Trang',href:'#' + id,glyph,text:''})),
 ];
 function searchResults(term) {
-  const recommended = [searchIndex[3],searchIndex.find(item => item.href === '#lab/login'),searchIndex.find(item => item.href === '#cheats')];
+  const recommended = ['#lesson/first-test','#lab/login','#courses'].map(href => searchIndex.find(item => item.href === href));
   const hasQuery = Boolean(normalize(term));
   const results = hasQuery ? searchIndex.filter(item => matches(item.title + ' ' + item.text,term))
     .sort((a,b) => Number(matches(b.title,term)) - Number(matches(a.title,term))) : recommended;
@@ -433,7 +485,7 @@ function searchResults(term) {
 function openSearch() {
   if (searchModal.open) return byId('global-search').focus();
   searchModal.innerHTML = `<div class="modal-head"><h2 id="search-label">Tìm kiếm</h2>${iconButton('Đóng tìm kiếm','close-dialog','x')}</div>
-    <div class="inline-search">${icon('search',20)}<label class="visually-hidden" for="global-search">Tìm bài học và lab</label>
+    <div class="inline-search">${icon('search',20)}<label class="visually-hidden" for="global-search">Tìm bài học, bài lab hoặc khóa học</label>
       <input id="global-search" placeholder="Ví dụ locator, API, CI…" autocomplete="off" autofocus></div>
     <p id="search-count" role="status"></p><div id="search-output"></div>
     <div class="search-help"><span><kbd>↑</kbd> <kbd>↓</kbd> Chọn kết quả</span><span><kbd>Enter</kbd> Mở</span><span><kbd>Esc</kbd> Đóng</span></div>`;
@@ -548,7 +600,14 @@ const rerender = (focus='') => render({focus});
 document.addEventListener('click',event => {
   const link = event.target.closest('a');
   if (link?.hash && link.getAttribute('href')?.startsWith('#') && link.getAttribute('href') !== '#main') {
-    if (searchModal.open) searchModal.close();
+    if (searchModal.open) {
+      searchModal.close();
+      if (link.hash === location.hash) {
+        event.preventDefault();
+        render({navigate:true});
+        return;
+      }
+    }
     if (helpModal.open) helpModal.close();
     if (menuModal.open) menuModal.close();
   }
