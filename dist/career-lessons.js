@@ -147,8 +147,8 @@ await expect.poll(async () => {
     'Tag giúp tách smoke kiểm tra luồng cốt lõi và regression kiểm tra rộng hơn. Một lần chạy trong CI có thể phân loại test đã đỗ, flaky hoặc thất bại. Đội cần quyết định nhóm nào chặn merge và cách xử lý flaky.',
     'Gắn @smoke cho vài hành vi có tác động lớn và chạy trên pull request. Chạy toàn bộ định kỳ. Dùng grep --list để rà đúng tập test. Lưu trace ở lần lỗi, và chỉ bật fail-on-flaky-tests cho suite đã có quy trình điều tra phù hợp.',
     'Nếu mọi test đều mang tag smoke, phản hồi sẽ chậm. Nếu test bị bỏ qua kéo dài mà thiếu chủ sở hữu và tiêu chí khôi phục, rủi ro mất độ phủ tăng theo thời gian.',
-    `npx playwright test --grep @smoke --list
-npx playwright test --grep @smoke --retries=1 --fail-on-flaky-tests
+    `npx playwright test --grep "@smoke" --list
+npx playwright test --grep "@smoke" --retries=1 --fail-on-flaky-tests
 npx playwright test --project=chromium`,'annotations','discount','Terminal'],
   ['docker-ci','ci','Chạy Playwright trong Docker trên CI',18,
     'Image Playwright chứa browser và phụ thuộc hệ thống. npm ci vẫn cài Playwright Test theo lockfile trong project. Khớp phiên bản image với package giúp tránh lỗi báo thiếu browser executable hoặc khác biệt khi tạo ảnh baseline.',
@@ -165,7 +165,7 @@ npx playwright show-report`,'docker',undefined,'Terminal'],
     'Một bộ test phục vụ phát hành cần cho reviewer biết đã kiểm tra quy tắc gì, bằng chứng ở đâu và còn rủi ro nào. Bài tổng hợp có bốn trục: giá trị biên của mã giảm, phân quyền hoàn tiền, phục hồi khi API lỗi và hợp đồng dữ liệu danh mục.',
     'Tải bộ thực hành. Đọc tests/release.spec.ts và đối chiếu các case với tiêu chí chấp nhận. Chạy smoke, rồi chạy toàn bộ spec. Chép thử spec vào repo luyện tập, thêm case mã sai hoặc người xem thiếu quyền, và đính kèm báo cáo HTML trong bài PR mô phỏng.',
     'Điểm quan trọng của bài portfolio là giải thích cách tái hiện, dữ liệu và phạm vi. Demo role là UI mô phỏng. Nếu ứng dụng thật có backend, bổ sung bài kiểm tra quyền API và trạng thái dữ liệu trên môi trường được phép.',
-    `npx playwright test tests/release.spec.ts --grep @smoke
+    `npx playwright test tests/release.spec.ts --grep "@smoke"
 npx playwright test tests/release.spec.ts
 npx playwright show-report`,'practices','discount','Terminal'],
 ];

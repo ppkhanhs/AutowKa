@@ -277,7 +277,7 @@ expect(results.violations).toEqual([]);`,'a11y','keyboard'],
   // Luồng quan trọng, dùng dữ liệu có kiểm soát.
 });
 //
-// npx playwright test --grep @smoke`,'practices','shop'],
+// npx playwright test --grep "@smoke"`,'practices','shop'],
 ['capstone','quality','Dự án tổng hợp: checkout',24,'Một dự án portfolio nên cho thấy cách chọn kịch bản, viết test dễ đọc, phân loại lỗi và cung cấp bằng chứng. Luồng demo gồm giỏ hàng, chọn sản phẩm, xóa và xác nhận đơn.',
 'Dùng app giỏ hàng để viết ít nhất một happy path, một empty state và một case cập nhật tổng tiền. Đặt lệnh chạy trong README, bật HTML report, rồi chạy Chromium và một browser thứ hai.',
 'Đưa cả dữ liệu, cách tái hiện và kết quả mong đợi vào PR. Làm reviewer hiểu test lỗi do sản phẩm, môi trường hay chính test.',`test('tổng giỏ hàng và trạng thái sau checkout', async ({ page }) => {
@@ -319,8 +319,8 @@ export const reference = [
   ['CLI','Cài Chromium cho CI Linux',`npx playwright install --with-deps chromium`,'ci'],
   ['CLI','Chạy một shard của suite',`npx playwright test --shard=2/4`,'sharding'],
   ['CLI','Ghi thao tác thành mã',`npx playwright codegen "http://localhost:4173/practice.html?scenario=login"`,'codegen'],
-  ['CLI','Liệt kê smoke test đã được chọn',`npx playwright test tests/release.spec.ts --grep @smoke --list`,'cli'],
-  ['CLI','Chặn smoke CI khi có flaky test',`npx playwright test --grep @smoke --retries=1 --fail-on-flaky-tests`,'cli'],
+  ['CLI','Liệt kê smoke test đã được chọn',`npx playwright test tests/release.spec.ts --grep "@smoke" --list`,'cli'],
+  ['CLI','Chặn smoke CI khi có flaky test',`npx playwright test --grep "@smoke" --retries=1 --fail-on-flaky-tests`,'cli'],
   ['Network','Chỉ mock lỗi của request đầu tiên',`await page.route('**/api/products.json', route => route.fulfill({ status: 503 }), { times: 1 });`,'network'],
   ['Network','Phát lại một endpoint từ HAR',`await page.routeFromHAR('fixtures/catalog.har', { url: '**/api/products.json' });`,'mock'],
   ['Cấu hình','Lưu trace tại lần retry đầu',`use: { trace: 'on-first-retry' }`,'config'],

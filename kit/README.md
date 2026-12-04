@@ -31,7 +31,7 @@ Bạn có thể tải spec từ lab trên Playwright Academy và đặt vào th�
 | AC-06 | API danh mục trả JSON, giá không âm và ID hợp lệ, duy nhất. |
 
 ```bash
-npx playwright test tests/release.spec.ts --grep @smoke
+npx playwright test tests/release.spec.ts --grep "@smoke"
 npx playwright test tests/release.spec.ts
 npx playwright show-report
 ```

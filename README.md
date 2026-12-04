@@ -25,4 +25,4 @@ Playwright tự khởi động server thử nghiệm nếu cổng `4173` chưa �
 
 Tải một spec từ phòng lab và đặt vào thư mục `tests` để tiếp tục chỉnh sửa. Bộ chạy trên web đọc tập con cú pháp mô tả trong nút **Cú pháp hỗ trợ**. Các bài popup và dialog chạy bằng Playwright Test để nhận sự kiện thật từ browser.
 
-Trang **Đối chiếu khóa học** tổng hợp đề cương và kỹ năng nghề nghiệp theo nguồn gốc. Dự án luyện tập trong `tests/release.spec.ts` gồm quy tắc mã giảm giá, ma trận quyền trên UI và phục hồi API. Dùng `npm test -- tests/release.spec.ts --grep @smoke` để thử tập kiểm tra cho pull request. Bản ZIP trong **Tài liệu & Thuật ngữ** có thêm workflow CI mẫu.
+Trang **Đối chiếu khóa học** tổng hợp đề cương và kỹ năng nghề nghiệp theo nguồn gốc. Dự án luyện tập trong `tests/release.spec.ts` gồm quy tắc mã giảm giá, ma trận quyền trên UI và phục hồi API. Dùng `npm test -- tests/release.spec.ts --grep "@smoke"` để thử tập kiểm tra cho pull request. Bản ZIP trong **Tài liệu & Thuật ngữ** có thêm workflow CI mẫu.

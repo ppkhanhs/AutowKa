@@ -19,7 +19,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Smoke for pull requests
         if: github.event_name == 'pull_request'
-        run: npm test -- tests/release.spec.ts --grep @smoke --retries=1 --fail-on-flaky-tests
+        run: npm test -- tests/release.spec.ts --grep "@smoke" --retries=1 --fail-on-flaky-tests
       - name: Full suite when requested
         if: github.event_name == 'workflow_dispatch'
         run: npm test
