@@ -1,4 +1,6 @@
 /.openai/
+/.data/
+/.env*
 /kit/
 /tests/
 /playwright-report/

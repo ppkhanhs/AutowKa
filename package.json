@@ -4,10 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node server.mjs",
+    "dev": "node --env-file-if-exists=.env server.mjs",
+    "admin:grant": "node --env-file-if-exists=.env scripts/grant-admin.mjs",
     "test": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
   }
 }

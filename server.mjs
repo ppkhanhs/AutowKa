@@ -15,6 +15,11 @@ const port = Number(process.env.PORT || 4173);
 createServer(async (request, response) => {
   try {
     const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (path === '/api/academy') {
+      const { default: academy } = await import('./api/academy.js');
+      await academy(request, response);
+      return;
+    }
     const file = resolve(directory, '.' + (path === '/' ? '/index.html' : path));
     if (!file.startsWith(resolve(directory) + sep) || !(await stat(file)).isFile()) {
       response.writeHead(404).end('Không tìm thấy trang.');

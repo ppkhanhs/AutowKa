@@ -4,6 +4,8 @@ import {questions, fieldGuides} from './questions.js';
 import {labs, labPath, writeSpec} from './labs.js';
 import {runLab} from './runner.js';
 import {courseTracks, courseCatalog, careerSignals, curriculumAudit} from './course-review.js';
+import {expandLearning, LearningSync, request} from './account-api.js';
+import {accountPage, adminPage, bindDashboard, escapeHTML as escape} from './account-pages.js';
 
 const byId = id => document.getElementById(id);
 const main = byId('main');
@@ -11,9 +13,6 @@ const searchModal = byId('search-modal');
 const helpModal = byId('help-modal');
 const menuModal = byId('menu-dialog');
 const searchShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
-const escape = value => String(value ?? '').replace(/[&<>"']/g,char => ({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
-})[char]);
 const normalize = value => String(value).normalize('NFD').replace(/\p{Diacritic}/gu,'')
   .toLowerCase().replaceAll('đ','d').trim();
 const matches = (value, term) => normalize(term).split(/\s+/).every(word => normalize(value).includes(word));
@@ -29,9 +28,10 @@ const iconButton = (label, action, name, cls='') =>
   `<button type="button" class="icon-button ${cls}" data-action="${action}" aria-label="${escape(label)}" title="${escape(label)}">${icon(name,19)}</button>`;
 
 const storageKey = 'playwright-academy-v1';
-function readState() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(storageKey)) ?? {}; } catch { /* Storage may be unavailable. */ }
+function guestState() {
+  try { return JSON.parse(localStorage.getItem(storageKey)) ?? {}; } catch { return {}; }
+}
+function readState(saved = guestState()) {
   const valid = (key, collection) => Array.isArray(saved[key]) ? [...new Set(saved[key].filter(id => lookup(collection,id)))] : [];
   const drafts = Object.create(null);
   for (const lab of labs) {
@@ -48,7 +48,12 @@ function readState() {
       matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark',
   };
 }
-const state = readState();
+let state = readState();
+let session = { user:null, registrationOpen:true };
+let available = false;
+let sync;
+let visitQueue = Promise.resolve();
+let trackedRoute;
 let toastTimer;
 function toast(message) {
   byId('toast').textContent = message;
@@ -57,6 +62,7 @@ function toast(message) {
   toastTimer = setTimeout(() => byId('toast').classList.remove('show'),2800);
 }
 function save() {
+  if (sync) { sync.capture(state); return; }
   try { localStorage.setItem(storageKey,JSON.stringify(state)); }
   catch { toast('Trình duyệt đang chặn lưu tiến độ.'); }
 }
@@ -77,7 +83,7 @@ const nav = [
     ['cheats','Cheat Sheet','terminal'],['guides','Kinh nghiệm thực tế','layers'],['resources','Tài liệu & Thuật ngữ','book'],
     ['courses','Đối chiếu khóa học','target'],
   ]],
-  ['Cá nhân', [['progress','Tiến độ của tôi','chart']]],
+  ['Cá nhân', [['progress','Tiến độ của tôi','chart'],['account','Tài khoản','person']]],
 ];
 const navItems = nav.flatMap(([,items]) => items);
 const mobileLabels = {home:'Tổng quan',learn:'Lộ trình',labs:'Thực hành',quiz:'Quiz',progress:'Tiến độ'};
@@ -89,15 +95,16 @@ let sampleUndo;
 
 function getRoute() {
   const [key,id=''] = location.hash.slice(1).split('/');
-  return {key:navItems.some(row => row[0] === key) || ['module','lesson','lab'].includes(key) ? key : 'home',id};
+  return {key:navItems.some(row => row[0] === key) || ['module','lesson','lab','admin'].includes(key) ? key : 'home',id};
 }
 function navLinks(active) {
   return nav.map(([title,links]) => `<div class="nav-group"><div class="nav-label">${title}</div>
-    ${links.map(([key,text,glyph]) => `<a class="nav-link ${key === active ? 'selected' : ''}" href="#${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph,19)}<span>${text}</span></a>`).join('')}</div>`).join('');
+    ${(title === 'Cá nhân' && session.user?.role === 'admin' ? [...links,['admin','Quản trị','chart']] : links)
+      .map(([key,text,glyph]) => `<a class="nav-link ${key === active ? 'selected' : ''}" href="#${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph,19)}<span>${text}</span></a>`).join('')}</div>`).join('');
 }
 function chrome() {
   const active = navGroup(route.key);
-  const name = navItems.find(row => row[0] === active)?.[1] ?? 'Tổng quan';
+  const name = active === 'admin' ? 'Quản trị' : navItems.find(row => row[0] === active)?.[1] ?? 'Tổng quan';
   byId('sidebar').innerHTML = `<a href="#home" class="brand" aria-label="Playwright Academy · Tổng quan">
     <img src="assets/mark.svg" width="37" height="37" alt=""><span>Playwright <span>Academy</span></span></a>
     <nav aria-label="Danh mục học tập">${navLinks(active)}</nav>
@@ -109,7 +116,7 @@ function chrome() {
     <div class="breadcrumb"><a href="#home" aria-label="Về trang tổng quan"><img src="assets/mark.svg" width="25" height="25" alt=""></a><span>Học viện</span>${icon('chevron',14)}<strong>${escape(name)}</strong></div>
     <button type="button" class="search-trigger" data-action="search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${icon('search',19)}<span>Tìm bài học, khóa học…</span><kbd>${searchShortcut}</kbd></button>
     ${iconButton(state.theme === 'light' ? 'Bật giao diện tối' : 'Bật giao diện sáng','theme',state.theme === 'light' ? 'moon' : 'sun','theme-button')}
-    <a href="#progress" class="profile" aria-label="Tiến độ của tôi" title="Tiến độ của tôi">${icon('chart',18)}</a>
+    <a href="#account" class="account-entry">${icon('person',18)}<span>${session.user ? 'Tài khoản' : 'Đăng nhập'}</span></a>
   </div>`;
   byId('mobile-nav').innerHTML = navItems.filter(([key]) => Object.hasOwn(mobileLabels,key)).map(([key,,glyph]) =>
     `<a href="#${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph,21)}<span>${mobileLabels[key]}</span></a>`).join('');
@@ -184,7 +191,7 @@ test(<span class="code-string">'Mở trang đăng nhập'</span>, <span class="c
           <div class="section-head"><h2 id="home-reference">Ôn tập và tra cứu</h2></div>
           <div class="resource-list">
             <a href="#quiz">${icon('quiz',19)}<span><strong>Quiz kiểm tra</strong><small>${questions.length} câu có giải thích</small></span></a>
-            <a href="#cheats">${icon('terminal',19)}<span><strong>Cheat Sheet</strong><small>Locators, assertions và lệnh CLI</small></span></a>
+            <a href="#cheats">${icon('terminal',19)}<span><strong>Cheat Sheet</strong><small>Cách tìm phần tử, kiểm tra kết quả và chạy lệnh</small></span></a>
             <a href="#courses">${icon('target',19)}<span><strong>Đối chiếu khóa học</strong><small>Các nội dung nên học để đi làm</small></span></a>
           </div>
         </section>
@@ -292,7 +299,7 @@ function labPage(lab) {
     <div class="lab-grid">
       <section class="lab-pane lab-editor" aria-labelledby="editor-title"><div class="pane-head"><h2 id="editor-title">${icon('code',18)} Trình soạn test</h2>
         <button class="text-button" data-action="runner-help">${icon('help',16)} ${live ? 'Cú pháp hỗ trợ' : 'Cách chạy'}</button></div>
-      <p class="runner-note" id="runner-note">${live ? 'Viết phần thân test hoặc nạp mã mẫu để thử.' : 'Tải spec, chạy trên máy rồi ghi nhận kết quả ở đây.'}</p>
+      <p class="runner-note" id="runner-note">${live ? 'Viết phần thân test hoặc nạp mã mẫu để thử.' : 'Tải tệp test về máy, chạy bằng Playwright Test rồi ghi nhận kết quả tại đây.'}</p>
       <div class="editor-input"><label class="visually-hidden" for="lab-source">Mã test</label><pre id="line-gutter" aria-hidden="true"></pre>
         <textarea id="lab-source" maxlength="14000" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="runner-note">${escape(draft)}</textarea></div>
       <div class="editor-actions">${live ? `<button class="button primary" data-action="run" aria-keyshortcuts="Control+Enter Meta+Enter">${icon('play',18)} <span>Chạy test</span></button>
@@ -300,7 +307,7 @@ function labPage(lab) {
         <button class="button secondary" data-action="solution">${icon('code',17)} Nạp mã mẫu</button>
         <button class="button subtle" data-action="export-spec">${icon('download',17)} Tải spec</button>
         ${live ? '' : '<button class="button subtle" data-action="complete-cli" aria-pressed="' + done + '">' + icon('checkCircle',17) + (done ? ' Đã đánh dấu hoàn thành' : ' Tôi đã chạy thành công') + '</button>'}</div>
-      <div class="draft-note"><span>${icon('check',14)} Mã nháp lưu trên trình duyệt</span>
+      <div class="draft-note"><span>${icon('check',14)} ${session.user ? 'Mã nháp lưu theo tài khoản' : 'Mã nháp lưu trên trình duyệt'}</span>
         <button class="text-button" data-action="undo-sample" hidden>Hoàn tác nạp mẫu</button></div></section>
       <section class="lab-pane console" aria-labelledby="result-title">
         <div class="pane-head"><h2 id="result-title">${icon('terminal',18)} Kết quả chạy</h2><span class="lab-status" id="lab-status" role="status">${done ? 'Đã hoàn thành' : 'Chưa chạy'}</span></div>
@@ -317,7 +324,7 @@ function labPage(lab) {
 function quizPage() {
   if (!quiz) {
     return pageHead('quiz','blue','Quiz kiểm tra','Ôn lại kiến thức Playwright và cách xử lý tình huống trong dự án thật.') +
-      `<div class="quiz-setup content-card"><div>${iconbox('target','violet')}<h2>Chọn chủ đề</h2><p>Xem đáp án và giải thích sau mỗi câu. Điểm cao nhất được lưu trên trình duyệt.</p></div>
+      `<div class="quiz-setup content-card"><div>${iconbox('target','violet')}<h2>Chọn chủ đề</h2><p>Xem đáp án và giải thích sau mỗi câu. Điểm cao nhất được lưu ${session.user ? 'theo tài khoản' : 'trên trình duyệt'}.</p></div>
       <label>Chủ đề<select id="quiz-module"><option value="all">Toàn bộ chương trình · ${questions.length} câu</option>${modules.map(item =>
         `<option value="${item.id}">${escape(item.title)} · ${questions.filter(q => q.module === item.id).length} câu</option>`).join('')}</select></label>
       <button type="button" class="button primary" data-action="start-quiz">${icon('play',18)} Bắt đầu quiz</button></div>`;
@@ -354,18 +361,18 @@ function cheatList(term='', type='all') {
     ${codeBlock(code,type === 'CLI' ? 'Terminal' : 'TypeScript')}${sourceLink(doc)}</article>`).join('');
 }
 function cheatPage() {
-  return pageHead('terminal','violet','Cheat Sheet','Tra nhanh snippets, CLI và các API Playwright thường dùng khi viết test.') +
+  return pageHead('terminal','violet','Cheat Sheet','Tra cứu đoạn mã mẫu, lệnh trong terminal và các hàm Playwright thường dùng khi viết test.') +
     `<div class="inline-search">${icon('search',19)}<label for="cheat-search" class="visually-hidden">Tìm cú pháp</label><input id="cheat-search" placeholder="Tìm theo cú pháp hoặc mô tả…"></div>` +
     filters([...new Set(reference.map(row => row[0]))],'Lọc cú pháp') + `<div class="cheats" id="filtered-list">${cheatList()}</div>`;
 }
 function guidesPage() {
-  return pageHead('layers','orange','Kinh nghiệm thực tế','Tình huống để luyện cách chọn test, review code, điều tra lỗi và phỏng vấn.') +
+  return pageHead('layers','orange','Kinh nghiệm thực tế','Luyện chọn tình huống kiểm thử, đọc mã của đồng đội, tìm nguyên nhân lỗi và trả lời câu hỏi phỏng vấn.') +
     `<div class="guide-grid">${fieldGuides.map(guide => `<article class="content-card guide-card">${iconbox(guide.icon,guide.tone)}
     <h2>${escape(guide.title)}</h2><p>${escape(guide.summary)}</p><ol>${guide.items.map(item => `<li>${escape(item)}</li>`).join('')}</ol></article>`).join('')}</div>`;
 }
 function resourcePage() {
   return pageHead('book','teal','Tài liệu & Thuật ngữ','Đọc tài liệu Playwright gốc và tra các khái niệm sẽ gặp trong công việc.') +
-    `<section class="practice-banner"><div>${iconbox('download','violet')}<div><h2>Bộ demo và bài test cho máy của bạn</h2><p>Chạy demo cục bộ với Node.js và thử các spec bằng Playwright Test.</p></div></div>
+    `<section class="practice-banner"><div>${iconbox('download','violet')}<div><h2>Bộ demo và bài test cho máy của bạn</h2><p>Mở ứng dụng mẫu trên máy bằng Node.js, rồi chạy các tệp kiểm thử bằng Playwright Test.</p></div></div>
     <a class="button secondary" href="assets/playwright-demo-kit.zip" download>${icon('download',18)} Tải bộ thực hành</a></section>
     <section class="practice-banner"><div>${iconbox('target','teal')}<div><h2>Đề cương từ nhiều nền tảng</h2><p>Xem một chủ đề được dạy ở đâu và áp dụng vào công việc nào.</p></div></div>
     ${button('Xem đối chiếu','#courses','','secondary')}</section>
@@ -384,9 +391,9 @@ function courseCards(track='all') {
 }
 function coursesPage() {
   const platformCount = new Set(courseCatalog.map(item => item.platform)).size;
-  return pageHead('target','teal','Đối chiếu khóa học','So sánh đề cương học với kỹ năng cần cho công việc Automation QA.') +
+  return pageHead('target','teal','Đối chiếu khóa học','Xem các khóa học dạy gì và kỹ năng nào dùng được trong công việc kiểm thử tự động.') +
     `<div class="review-note"><strong>${courseCatalog.length} khóa học và chuỗi bài giảng · ${platformCount} nền tảng</strong>
-      <p>Đối chiếu ngày 04/12/2026 theo đề cương công khai và mô tả tuyển dụng mẫu. Một khóa nhập môn đủ để viết test đầu tiên. Khi làm việc trong dự án, ưu tiên thiết kế case, API và dữ liệu, Git, CI và phân tích lỗi.</p></div>
+      <p>Nội dung được đối chiếu ngày 04/12/2026 dựa trên đề cương công khai và một số tin tuyển dụng. Một khóa nhập môn là đủ để viết test đầu tiên. Khi bắt đầu làm dự án, hãy ưu tiên thiết kế ca kiểm thử, làm việc với API và dữ liệu, dùng Git, chạy test trên CI và phân tích lỗi.</p></div>
     <section class="dashboard-section" aria-labelledby="review-audit">
       <div class="section-head"><h2 id="review-audit">Giáo trình đã có gì và bổ sung gì?</h2></div>
       <div class="review-list-wide">${curriculumAudit.map(([topic,before,added,lesson]) =>
@@ -403,14 +410,14 @@ function coursesPage() {
       <div class="review-list-wide" id="filtered-list">${courseCards()}</div>
     </section>
     <section class="dashboard-section" aria-labelledby="review-jobs">
-      <div class="section-head"><div><h2 id="review-jobs">Yêu cầu từ công việc</h2><p>Ví dụ từ ba mô tả vị trí để xác định kỹ năng nào nên ưu tiên.</p></div></div>
+      <div class="section-head"><div><h2 id="review-jobs">Yêu cầu từ công việc</h2><p>Ba tin tuyển dụng dưới đây cho thấy các nhóm phát triển cần kỹ năng kiểm thử nào.</p></div></div>
       <div class="review-list-wide">${careerSignals.map(job => `<article class="content-card review-entry">
         <div class="review-meta">${escape(job.company)}</div><h3>${escape(job.role)}</h3><p>${escape(job.focus)}</p>
         <a class="source-link" href="${escape(job.url)}" target="_blank" rel="noopener" aria-label="${escape('Xem mô tả vị trí tại ' + job.company)}">Xem mô tả vị trí</a></article>`).join('')}</div>
     </section>
     <section class="dashboard-section review-note" aria-labelledby="review-optional">
-      <h2 id="review-optional">Chọn theo stack của đội</h2>
-      <p>Học Cucumber khi đội duy trì kịch bản Gherkin. Chọn Python, Java hoặc .NET theo runner của dự án. Đi sâu vào GraphQL, SQL, mobile thật hoặc performance khi sản phẩm và vai trò yêu cầu. Với performance tải cao, chọn công cụ chuyên dụng như k6 hoặc JMeter.</p>
+      <h2 id="review-optional">Chọn chủ đề theo công nghệ dự án đang dùng</h2>
+      <p>Nếu nhóm viết và duy trì kịch bản Gherkin, hãy học thêm Cucumber. Chọn Python, Java hoặc .NET theo bộ chạy test của dự án. Học sâu hơn về GraphQL, SQL, thiết bị di động thật hoặc kiểm thử hiệu năng khi công việc cần đến. Để thử hệ thống dưới tải cao, dùng công cụ chuyên dụng như k6 hoặc JMeter.</p>
     </section>`;
 }
 function empty(message) {
@@ -418,7 +425,7 @@ function empty(message) {
 }
 function progressPage() {
   const bookmarks = lessons.filter(lesson => state.bookmarks.includes(lesson.id));
-  return pageHead('chart','violet','Tiến độ của tôi','Tiến độ và bài đã lưu được ghi trên trình duyệt này.') +
+  return pageHead('chart','violet','Tiến độ của tôi',session.user ? 'Tiến độ và bài đã lưu thuộc tài khoản ' + session.user.email + '.' : 'Bạn đang học với chế độ khách. Tiến độ được lưu trên trình duyệt này.') +
     `<div class="stats">${stat('book','violet',state.lessons.length + '/' + lessons.length,'Bài đã học','#learn')}
     ${stat('flask','teal',state.labs.length + '/' + labs.length,'Lab đã hoàn thành','#labs')}
     ${stat('trophy','orange',state.best + '%','Điểm quiz cao nhất','#quiz')}
@@ -437,6 +444,11 @@ function render({navigate=false, focus=''}={}) {
   activeRun?.abort();
   if (navigate) {
     route = getRoute();
+    const nextVisit = route.key + '/' + route.id;
+    if (available && trackedRoute !== nextVisit) {
+      trackedRoute = nextVisit;
+      visitQueue = visitQueue.then(() => request('visit',{ body:{}, keepalive:true })).catch(() => {});
+    }
     sampleUndo = undefined;
     if (menuModal.open) menuModal.close();
   }
@@ -451,6 +463,11 @@ function render({navigate=false, focus=''}={}) {
   } else if (route.key === 'lab') {
     const lab = lookup(labs,route.id);
     main.innerHTML = lab ? labPage(lab) : labLibrary();
+  } else if (route.key === 'account') {
+    main.innerHTML = accountPage(session.user, route.id, session.registrationOpen, available);
+  } else if (route.key === 'admin') {
+    main.innerHTML = adminPage(session.user);
+    if (byId('admin-panel')) bindDashboard(byId('admin-panel'));
   } else main.innerHTML = pages[route.key]();
   const editor = byId('lab-source');
   if (editor) {
@@ -517,9 +534,9 @@ function openSearch() {
 function openHelp(lab) {
   const syntax = lab.checks.length ? `<h3>Lab chạy trong trình duyệt</h3>
     <p>Viết phần thân của test. Biến <code>page</code> trỏ tới demo, và mỗi lần chạy sẽ đặt lại demo.</p>
-    <ul><li>Locators: <code>getByRole</code>, <code>getByLabel</code>, <code>getByText</code>, <code>getByTestId</code>, <code>locator</code>, <code>frameLocator</code>, <code>filter({ hasText })</code> và <code>nth</code>.</li>
+    <ul><li>Tìm phần tử bằng <code>getByRole</code>, <code>getByLabel</code>, <code>getByText</code>, <code>getByTestId</code>, <code>locator</code>, <code>frameLocator</code>, <code>filter({ hasText })</code> và <code>nth</code>.</li>
     <li>Actions: <code>click</code>, <code>fill</code>, <code>press</code> với Tab hoặc Enter, <code>focus</code>, <code>check</code>, <code>uncheck</code>, <code>selectOption</code> và <code>setInputFiles</code> với tên tệp.</li>
-    <li>Assertions: <code>toBeVisible</code>, <code>toBeHidden</code>, <code>toBeEnabled</code>, <code>toBeDisabled</code>, <code>toBeChecked</code>, <code>toBeFocused</code>, <code>toHaveText</code>, <code>toContainText</code>, <code>toHaveCount</code>, <code>toHaveValue</code>, <code>toHaveAttribute</code> và <code>not</code>.</li></ul>` : '';
+    <li>Kiểm tra kết quả bằng <code>toBeVisible</code>, <code>toBeHidden</code>, <code>toBeEnabled</code>, <code>toBeDisabled</code>, <code>toBeChecked</code>, <code>toBeFocused</code>, <code>toHaveText</code>, <code>toContainText</code>, <code>toHaveCount</code>, <code>toHaveValue</code>, <code>toHaveAttribute</code> và <code>not</code>.</li></ul>` : '';
   helpModal.innerHTML = `<div class="modal-head"><h2 id="help-label">Hướng dẫn chạy test</h2>${iconButton('Đóng hướng dẫn','close-dialog','x')}</div><div class="help-content">
     ${syntax}<h3>Playwright Test trên máy</h3><p>Tải bộ demo trong <a href="#resources">Tài liệu & Thuật ngữ</a>, giải nén và làm theo README. Đặt spec bạn tải từ lab vào thư mục <code>tests</code>.</p>
     ${codeBlock('npm ci\nnpx playwright install chromium\nnpm test','Terminal')}</div>`;
@@ -571,10 +588,10 @@ async function startRun(lab) {
     if (result.passed) {
       if (!state.labs.includes(lab.id)) { state.labs.push(lab.id); save(); }
       showLabStatus('Đã hoàn thành','pass');
-      report('pass','Hoàn thành nhiệm vụ · ' + result.count + ' assertion đạt.');
+      report('pass','Hoàn thành nhiệm vụ · ' + result.count + ' phép kiểm tra đạt.');
     } else {
       showLabStatus('Thiếu kiểm tra','warn');
-      report('warn','Còn ' + result.remaining + ' kiểm tra trong nhiệm vụ. Xem mục tiêu và thêm assertion phù hợp.');
+      report('warn','Còn ' + result.remaining + ' kiểm tra trong nhiệm vụ. Đọc lại yêu cầu và thêm phép kiểm tra cho kết quả còn thiếu.');
     }
   } catch (error) {
     if (controller.signal.aborted) return;
@@ -643,6 +660,9 @@ document.addEventListener('click',event => {
   if (action === 'close-dialog') node.closest('dialog')?.close();
   if (action === 'theme') {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    if (sync) {
+      try { localStorage.setItem(storageKey, JSON.stringify({ ...guestState(), theme:state.theme })); } catch {}
+    }
     save();
     chrome();
     byId('topbar').querySelector('[data-action=theme]').focus();
@@ -803,4 +823,73 @@ for (const modal of [searchModal,helpModal,menuModal]) modal.addEventListener('c
 window.addEventListener('hashchange',() => {
   if (location.hash !== '#main') render({navigate:true});
 });
-render({navigate:true});
+
+function changeSession() {
+  try { localStorage.setItem('academy-session-change', crypto.randomUUID()); } catch {}
+  history.replaceState(null, '', '#account');
+  location.reload();
+}
+window.addEventListener('storage', event => {
+  if (event.key === 'academy-session-change') location.reload();
+});
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'account-form') return;
+  event.preventDefault();
+  const submit = form.querySelector('button');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  const message = form.querySelector('[data-account-message]');
+  message.textContent = 'Đang xử lý…';
+  try {
+    await request(form.dataset.mode, { body:Object.fromEntries(new FormData(form)) });
+    changeSession();
+  } catch (error) { message.textContent = error.message; submit.disabled = false; }
+});
+document.addEventListener('click', async event => {
+  if (event.target.closest('[data-action=account-retry]')) location.reload();
+  const logout = event.target.closest('[data-action=account-logout]');
+  if (!logout) return;
+  logout.disabled = true;
+  try {
+    try { await sync?.flush(); }
+    catch (error) { if (![401,409].includes(error.status)) throw error; }
+    await request('logout',{ body:{} });
+    changeSession();
+  } catch (error) { main.querySelector('[data-account-message]').textContent = error.message; logout.disabled = false; }
+});
+function flushLearning() {
+  if (sync?.queue.length) sync.flush().catch(error => toast(error.message));
+}
+window.addEventListener('online', flushLearning);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushLearning(); });
+window.addEventListener('pagehide', flushLearning);
+
+async function start() {
+  try {
+    session = await request('session');
+    available = true;
+  } catch { /* Guest lessons also work when the database is unavailable. */ }
+  if (session.user) {
+    sync = new LearningSync(session.user.id, error => toast(error.message));
+    if (sync.queue.length) {
+      try {
+        await sync.flush();
+        const refreshed = await request('session');
+        if (refreshed.user?.id !== session.user.id) { location.reload(); return; }
+        session = refreshed;
+      } catch (error) {
+        for (const pending of sync.queue) {
+          Object.assign(session.learning.fields, pending.fields);
+          session.learning.best = Math.max(session.learning.best,pending.best);
+          session.learning.attempts += pending.attempts;
+        }
+        toast(error.message);
+      }
+    }
+    state = readState({ ...expandLearning(session.learning), theme:state.theme });
+    sync.capture(state);
+  }
+  render({navigate:true});
+}
+void start();

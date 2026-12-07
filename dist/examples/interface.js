@@ -3,7 +3,7 @@ import { block, exampleTest, specFile } from './format.js';
 export const interfaceExamples = {
   strategy: {
     title: 'Khách có thể đặt hàng sau khi thêm sản phẩm',
-    context: 'Sau khi sửa nút đặt hàng, đội bán lẻ muốn một smoke test trả lời câu hỏi của người mua: giỏ trống có bị chặn và giỏ hợp lệ có đặt được hàng không? Công thức cộng nhiều dòng hàng có thể kiểm tra riêng ở lớp unit.',
+    context: 'Nhóm bán hàng vừa sửa nút “Đặt hàng”. Trước khi phát hành, họ muốn kiểm tra nhanh hai việc: khách chưa thể đặt khi giỏ trống và đặt được ngay khi đã thêm hàng. Các cách cộng giá nhiều dòng có thể kiểm tra riêng bằng unit test.',
     scenario: 'shop',
     blocks: [exampleTest('Giỏ có hàng mới được đặt', 'page', `
 await page.goto('/practice.html?scenario=shop');
@@ -17,11 +17,11 @@ await checkout.click();
 
 await expect(page.getByRole('status')).toHaveText('Đặt hàng thành công');
 await expect(checkout).toBeDisabled();`)],
-    expected: 'Giỏ trống bị khóa ngay từ đầu. Sau khi chọn chuột, khách thấy 320.000 ₫, đặt được hàng và không thể gửi thêm một đơn từ giỏ vừa thanh toán.',
+    expected: 'Ban đầu khách chưa bấm được “Đặt hàng”. Thêm chuột xong, khách thấy tổng 320.000 ₫ và đặt được hàng. Sau khi đặt, nút lại bị khóa vì giỏ đã trống.',
   },
   setup: {
     title: 'Kiểm tra máy mới của QA trong ngày đầu nhận dự án',
-    context: 'Bạn vừa nhận repo demo và muốn biết Node, Chromium và web server có làm việc cùng nhau trước khi viết spec mới. Dùng ca đăng nhập có sẵn làm phép thử đầu tiên.',
+    context: 'Ngày đầu nhận dự án, bạn cần biết máy mình đã cài đúng Node.js và Chromium, đồng thời chạy được trang demo hay chưa. Hãy chạy test đăng nhập có sẵn trước khi viết test mới.',
     prep: 'Giải nén bộ demo, mở terminal tại thư mục có package-lock.json. Các lệnh dưới đây cũng dùng được trong repo Academy.',
     blocks: [block('Terminal', `node --version
 npm ci
@@ -34,11 +34,11 @@ npx playwright test tests/practice.spec.ts --project=chromium --grep "đăng nh�
 # Chạy chính ca vừa liệt kê với trình duyệt hiển thị
 npx playwright test tests/practice.spec.ts --project=chromium --grep "đăng nhập thành công" --headed
 npx playwright show-report`)],
-    expected: 'Lệnh --list tìm được một ca. Khi chạy thật, runner khởi động demo nếu cần, điền form và kiểm tra khu vực thành viên. Mở HTML report để xem kết quả của Chromium.',
+    expected: 'Lệnh --list liệt kê đúng một test. Khi chạy test đó, Playwright khởi động demo nếu cần, điền biểu mẫu rồi kiểm tra màn hình thành viên. Bạn có thể mở báo cáo HTML để xem kết quả trên Chromium.',
   },
   ts: {
     title: 'Tái sử dụng bước thêm việc nhưng giữ đúng thứ tự',
-    context: 'Nhóm QA có hai đầu việc phải xuất hiện đúng thứ tự trên checklist phát hành. Một helper có kiểu Page giúp nhiều spec dùng cùng cách nhập, còn for…of chờ việc trước hoàn tất mới thêm việc sau.',
+    context: 'Nhóm QA thêm hai việc vào danh sách chuẩn bị phát hành. “Soát báo cáo smoke” phải đứng trước “Xác nhận phát hành”. Hàm addTask nhận một Page để nhiều test có thể dùng chung cách thêm việc. Vòng lặp for...of dùng await để thêm lần lượt.',
     scenario: 'todo',
     blocks: [specFile(`import { test, expect, type Page } from '@playwright/test';
 
@@ -57,11 +57,11 @@ test('Giữ thứ tự các việc trong checklist phát hành', async ({ page }
   // Demo có sẵn việc đầu tiên ngay khi mở trang.
   await expect(page.getByTestId('todo-title')).toHaveText(['Cài Playwright', ...tasks]);
 });`)],
-    expected: 'Danh sách có đúng ba dòng theo thứ tự. Nếu việc thứ hai bị bỏ sót hoặc hai việc bị đảo, assertion chỉ ra chênh lệch ngay trong mảng.',
+    expected: 'Danh sách phải có việc ban đầu và hai việc mới, theo đúng thứ tự trong mảng mong đợi. Nếu thiếu một việc hoặc hai việc đổi chỗ, báo cáo sẽ chỉ ra dòng khác nhau.',
   },
   'first-test': {
     title: 'Đăng nhập lại sau khi gõ nhầm mật khẩu',
-    context: 'Bộ phận hỗ trợ nhận phản ánh rằng nhập sai một lần khiến khách khó đăng nhập lại. Hãy thực hiện cả hai lần trên cùng trang, chỉ sửa trường mật khẩu ở lần thứ hai.',
+    context: 'Khách báo rằng sau một lần gõ nhầm mật khẩu, họ khó đăng nhập lại. Thử nhập sai, chờ thông báo lỗi, rồi sửa riêng mật khẩu ngay trên trang đang mở.',
     scenario: 'login',
     blocks: [exampleTest('Thành viên sửa mật khẩu và đăng nhập lại', 'page', `
 await page.goto('/practice.html?scenario=login');
@@ -76,11 +76,11 @@ await password.fill('academy123');
 await submit.click();
 await expect(page.getByRole('heading', { name: 'Khu vực thành viên' })).toBeVisible();
 await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();`)],
-    expected: 'Lần đầu hiển thị lỗi. Lần hai vào được khu vực thành viên với cùng email mà không tải lại trang. Hai assertion cuối xác nhận người dùng thực sự vào được màn hình sau đăng nhập.',
+    expected: 'Lần đầu, trang báo sai thông tin đăng nhập. Lần thứ hai, khách dùng lại cùng email và vào được khu vực thành viên mà không cần tải lại trang. Tiêu đề “Khu vực thành viên” và nút “Đăng xuất” xác nhận đã chuyển màn hình.',
   },
   'git-workflow': {
     title: 'Gửi một thay đổi nhỏ để reviewer kiểm tra ngưỡng giảm giá',
-    context: 'Đội vừa nhận ticket về đơn 499.998 ₫ được áp sai mã SAVE10. Bộ demo đã có ca 499.999 ₫. Thêm đúng số tiền trong ticket để reviewer có thể chạy lại trường hợp khách gặp.',
+    context: 'Nhóm vừa nhận báo lỗi về đơn 499.998 ₫ được áp dụng nhầm mã SAVE10. Bộ demo đã kiểm tra đơn 499.999 ₫. Hãy thêm đúng số tiền khách đã gặp để người duyệt có thể chạy lại trường hợp này.',
     prep: 'Dùng repo luyện tập đã có Git và bộ demo. Chạy git switch -c qa/coupon-threshold rồi thêm phần tử sau vào mảng discounts của tests/release.spec.ts.',
     blocks: [block('Phần tử mới trong mảng discounts', `{
   requirement: 'AC-02',
@@ -102,11 +102,11 @@ git commit -m "test: cover coupon below minimum subtotal"`),
 Kỳ vọng: Hiển thị lý do chưa đạt ngưỡng, tổng vẫn là 499.998 ₫.
 Tái hiện: npx playwright test tests/release.spec.ts --grep "499998"
 Bằng chứng: Điền kết quả chạy thực tế và liên kết đến báo cáo của PR.`)],
-    expected: 'Reviewer có thể chạy một lệnh để kiểm tra AC-02 và đối chiếu diff với ticket. Chỉ ghi “đạt” sau khi chính lần chạy đó thành công.',
+    expected: 'Người duyệt có thể chạy riêng AC-02 rồi so phần mã vừa thay đổi với nội dung phiếu báo lỗi. Ghi kết quả thực tế của lần chạy đó vào PR.',
   },
   'web-devtools': {
     title: 'Phân biệt API thiếu sản phẩm với UI bỏ sót một dòng',
-    context: 'Nhân viên vận hành thấy danh mục có ít sản phẩm hơn dự kiến. Trong DevTools, lọc Network theo products.json và xem Response. Spec dưới đây tự đối chiếu tên trong JSON với chính các dòng người dùng nhìn thấy.',
+    context: 'Danh mục trên màn hình có ít sản phẩm hơn nhân viên vận hành dự kiến. Trong DevTools, mở thẻ Network, tìm products.json và đọc phần Response. Test bên dưới so từng tên trong JSON với danh sách trên trang.',
     scenario: 'network',
     blocks: [exampleTest('Danh mục hiển thị đủ tên từ phản hồi GET', 'page', `
 await page.goto('/practice.html?scenario=network');
@@ -120,11 +120,11 @@ expect(response.status()).toBe(200);
 const products: { name: string }[] = await response.json();
 expect(products.length).toBeGreaterThan(0);
 await expect(page.getByRole('listitem')).toHaveText(products.map(p => p.name));`)],
-    expected: 'Trên demo, cả ba tên trong Response xuất hiện theo thứ tự. Nếu status là 200 nhưng assertion cuối lỗi, so sánh mảng tên trong báo cáo với các phần tử của danh sách ở tab Elements.',
+    expected: 'Cả ba tên sản phẩm trong phản hồi phải xuất hiện đúng thứ tự. Nếu HTTP trả 200 mà phép so sánh cuối thất bại, hãy đối chiếu mảng tên trong báo cáo với các dòng nhìn thấy ở thẻ Elements.',
   },
   roles: {
     title: 'Kiểm tra trạng thái đúng người trong bảng thành viên',
-    context: 'Hai thành viên đều đang hoạt động. Nếu spec tìm toàn trang theo chữ “Đang hoạt động”, nó vẫn có thể xanh khi trạng thái của Mai Linh sai. Khoanh phạm vi vào dòng của người cần kiểm tra.',
+    context: 'Trong bảng có hai người cùng mang trạng thái “Đang hoạt động”. Tìm dòng chữ đó trên toàn trang có thể làm test đạt ngay cả khi trạng thái của Mai Linh sai. Trước hết, hãy tìm đúng dòng có tên Mai Linh.',
     scenario: 'table',
     blocks: [exampleTest('Mai Linh có đúng vai trò và trạng thái', 'page', `
 await page.goto('/practice.html?scenario=table');
@@ -142,7 +142,7 @@ await expect(remaining.getByTestId('member-state')).toHaveText('Tạm dừng');`
   },
   actions: {
     title: 'Lưu hồ sơ sau khi hoàn thành các trường bắt buộc',
-    context: 'Trong đợt thay form onboarding, có lỗi người dùng chọn QA Engineer nhưng màn hình xác nhận lại hiện Developer. Đi qua input, select và checkbox rồi kiểm tra dữ liệu hiển thị khi lưu.',
+    context: 'Sau đợt sửa biểu mẫu hồ sơ, có người chọn QA Engineer nhưng lại thấy Developer trên màn hình xác nhận. Hãy điền tên, chọn vai trò, đánh dấu đồng ý điều khoản rồi xem thông báo sau khi lưu.',
     scenario: 'form',
     blocks: [exampleTest('Lưu đúng họ tên và vai trò vừa chọn', 'page', `
 await page.goto('/practice.html?scenario=form');
@@ -156,7 +156,7 @@ await terms.check();
 await expect(terms).toBeChecked();
 await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
 await expect(page.getByRole('status')).toHaveText('Đã lưu hồ sơ: Nguyễn An (QA Engineer)');`)],
-    expected: 'Form xác nhận đúng tên và nhãn vai trò. Nếu giá trị select đúng nhưng phần xác nhận hiển thị sai, báo cáo khoanh được lỗi vào bước xử lý sau khi gửi.',
+    expected: 'Thông báo phải có đúng tên và vai trò vừa chọn. Nếu ô chọn đã có giá trị qa nhưng thông báo vẫn hiện Developer, hãy kiểm tra bước xử lý sau khi gửi biểu mẫu.',
   },
   expect: {
     title: 'Tìm kiếm liên tiếp phải xóa kết quả cũ',
@@ -175,11 +175,11 @@ await expect(rows).toHaveCount(0);
 await expect(page.getByText('Không tìm thấy thành viên.')).toBeVisible();
 await search.clear();
 await expect(rows).toHaveCount(3);`)],
-    expected: 'Số dòng chuyển từ 1 sang 0 rồi trở về 3. Assertions tự đọc lại DOM trong thời hạn chờ, phù hợp cả khi đội giao diện thêm debounce cho ô tìm kiếm.',
+    expected: 'Bảng lần lượt có 1 dòng, 0 dòng rồi trở lại 3 dòng khi xóa nội dung tìm kiếm. Các phép kiểm tra chờ bảng cập nhật nên vẫn dùng được nếu giao diện đợi người dùng ngừng gõ rồi mới lọc (debounce).',
   },
   wait: {
     title: 'Chỉ cho mở kết quả khi báo cáo đã tải xong',
-    context: 'Ở màn báo cáo, nút xem kết quả xuất hiện ngay nhưng bị khóa trong khi tải. Người dùng có thể thao tác sau khi dữ liệu sẵn sàng, thời điểm này phụ thuộc tốc độ xử lý.',
+    context: 'Trên trang báo cáo, người dùng thấy nút “Xem kết quả” ngay khi mở trang. Họ chỉ bấm được nút sau khi dữ liệu tải xong. Thời gian tải có thể khác nhau giữa các lần chạy.',
     scenario: 'dynamic',
     blocks: [exampleTest('Mở được báo cáo sau khi tải xong', 'page', `
 await page.goto('/practice.html?scenario=dynamic');
@@ -193,11 +193,11 @@ await expect(page.getByRole('listitem')).toHaveText([
   'Báo cáo QA',
   'Kết quả kiểm thử',
 ]);`)],
-    expected: 'Nút đổi từ khóa sang mở và hiển thị đúng hai kết quả. Nếu nút mở được nhưng danh sách rỗng, lỗi nằm ở assertion cuối.',
+    expected: 'Sau khi bấm được “Xem kết quả”, người dùng phải thấy đúng hai mục. Nếu nút đã bật mà danh sách vẫn trống, phép kiểm tra danh sách sẽ báo lỗi.',
   },
   codegen: {
     title: 'Biến bản ghi thao tác mua chuột thành test hồi quy',
-    context: 'Người kiểm thử ghi lại một lần mua chuột để bàn giao cho nhóm tự động hóa. Cửa hàng có ba nút cùng tên. Sau khi ghi, ràng buộc nút với sản phẩm rồi bổ sung assertion về số tiền.',
+    context: 'Bạn ghi lại một lần mua chuột để đồng đội dùng làm test hồi quy. Ba sản phẩm đều có nút “Thêm vào giỏ”. Khi sửa bản ghi, hãy tìm dòng “Chuột không dây” trước khi bấm nút và kiểm tra cả số tiền đã cộng.',
     scenario: 'shop',
     prep: 'Từ thư mục bộ demo, chạy node server.mjs. Mở terminal thứ hai để chạy codegen, ghi thao tác rồi đóng Inspector. File spec phía dưới là bản đã chỉnh để chạy lại.',
     blocks: [block('Terminal', `npx playwright codegen "http://127.0.0.1:4173/practice.html?scenario=shop"`),
@@ -210,7 +210,7 @@ await expect(page.getByTestId('total')).toHaveText('Tổng tiền: 320.000 ₫')
 
 await page.getByRole('button', { name: 'Đặt hàng' }).click();
 await expect(page.getByRole('status')).toHaveText('Đặt hàng thành công');`)],
-    expected: 'Đổi thứ tự sản phẩm vẫn chọn đúng chuột. Nếu giá bị cộng theo một sản phẩm khác, test dừng ngay trước khi đặt hàng.',
+    expected: 'Dù danh sách đổi thứ tự, test vẫn chọn đúng chuột. Nếu giỏ cộng giá của sản phẩm khác, test báo lỗi ở tổng tiền, trước bước đặt hàng.',
   },
   frames: {
     title: 'Nhập lại mã xác nhận trong biểu mẫu nhúng',
@@ -228,11 +228,11 @@ await expect(form.getByRole('status')).toHaveText('Mã không đúng');
 await code.fill('2468');
 await submit.click();
 await expect(form.getByRole('status')).toHaveText('Đã xác nhận');`)],
-    expected: 'Thông báo lỗi và thông báo thành công đều xuất hiện bên trong iframe. Một thông báo trùng chữ ở trang cha sẽ không làm test đạt nhầm.',
+    expected: 'Cả hai thông báo, mã sai và xác nhận thành công, đều phải xuất hiện trong iframe. Nếu trang bên ngoài cũng có dòng chữ tương tự, test vẫn chỉ đọc thông báo trong khung.',
   },
   pages: {
     title: 'Mở hóa đơn riêng và giữ trang lịch sử để tiếp tục làm việc',
-    context: 'Nhân viên kế toán đối chiếu hóa đơn với đơn QA-2026. Liên kết mở tab mới nên test phải giữ được tham chiếu đến cả hai trang.',
+    context: 'Kế toán mở hóa đơn để đối chiếu với đơn QA-2026. Vì hóa đơn mở ở tab mới, test cần theo dõi cả tab hóa đơn lẫn tab lịch sử đặt hàng.',
     scenario: 'popup',
     blocks: [exampleTest('Hóa đơn mở ở tab riêng với đúng mã và số tiền', 'page', `
 await page.goto('/practice.html?scenario=popup');
@@ -249,7 +249,7 @@ await expect(page.getByRole('link', { name: 'Mở hóa đơn' })).toBeVisible();
   },
   dialogs: {
     title: 'Người dùng có thể đổi ý trước khi xóa bản nháp',
-    context: 'Hỗ trợ khách hàng cần xác nhận hai nhánh của hộp thoại xóa. Lần đầu chọn Hủy để giữ bản nháp, lần sau đồng ý xóa cũng trên bản nháp đó.',
+    context: 'Người dùng có thể bấm “Xóa bản nháp” rồi đổi ý. Hãy thử hủy ở lần đầu, sau đó bấm xóa lần nữa và đồng ý. Cả hai lần đều thao tác trên cùng một bản nháp.',
     scenario: 'dialog',
     blocks: [exampleTest('Hủy rồi xác nhận xóa bản nháp', 'page', `
 await page.goto('/practice.html?scenario=dialog');
@@ -272,7 +272,7 @@ await expect(remove).toBeDisabled();`)],
   },
   files: {
     title: 'Kiểm tra mẫu CSV trước khi chọn làm tệp đính kèm',
-    context: 'Người vận hành tải mẫu CSV, kiểm tra cột bắt buộc rồi chọn lại tệp đó trong form. Chỉ nhìn tên file sẽ bỏ sót trường hợp server trả nhầm nội dung.',
+    context: 'Nhân viên vận hành tải mẫu CSV, kiểm tra tên các cột rồi chọn chính tệp đó trong biểu mẫu. Tên tệp có thể vẫn đúng ngay cả khi máy chủ gửi nhầm nội dung.',
     scenario: 'upload',
     blocks: [specFile(`import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -292,11 +292,11 @@ test('Mẫu CSV có đúng cột và chọn lại được trong form', async ({
   await page.getByLabel('Tệp đính kèm').setInputFiles(file);
   await expect(page.getByRole('status')).toHaveText('Đã chọn: academy.csv');
 });`)],
-    expected: 'File tải được có hàng tiêu đề id,name và một hàng mẫu. Form hiển thị đúng tên sau khi chọn file. Demo minh họa bước chọn tệp trên máy.',
+    expected: 'Tệp CSV có dòng tiêu đề id,name và một dòng dữ liệu mẫu. Sau khi chọn lại tệp, biểu mẫu hiển thị đúng tên. Bài này kiểm tra đến bước chọn tệp trên máy.',
   },
   'responsive-locale': {
     title: 'Khách Việt dùng mã giảm giá trên màn hình rộng 390 px',
-    context: 'Đội chuẩn bị chiến dịch trên điện thoại. Kiểm tra người dùng màn hình hẹp có nhập được mã và đọc tổng tiền theo định dạng VND. Cố định locale và múi giờ để tái hiện cùng môi trường.',
+    context: 'Nhóm chuẩn bị chạy chương trình khuyến mãi trên điện thoại. Hãy thử nhập mã ở độ rộng 390 px và xem khách có đọc được tổng tiền bằng đồng Việt Nam hay không. Cố định locale và múi giờ để đồng đội thử lại trong cùng điều kiện.',
     scenario: 'discount',
     blocks: [specFile(`import { test, expect } from '@playwright/test';
 
@@ -315,6 +315,6 @@ test('Đọc được tổng sau ưu đãi trên màn hình hẹp', async ({ pag
     document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(fits).toBe(true);
 });`)],
-    expected: 'Tổng 450.000 ₫ nằm trong vùng nhìn và trang không buộc cuộn ngang ở độ rộng đã chọn. Demo cố định đơn vị VND; muốn kiểm tra chuyển ngày theo múi giờ, cần thêm một trường ngày vào ứng dụng đang kiểm thử.',
+    expected: 'Khách thấy tổng 450.000 ₫ trong vùng nhìn và không cần cuộn ngang. Demo luôn hiển thị tiền VND. Để kiểm tra ngày thay đổi theo múi giờ, ứng dụng cần có trường ngày để đối chiếu.',
   },
 };

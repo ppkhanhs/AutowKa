@@ -3,7 +3,7 @@ import { block, exampleTest, specFile } from './format.js';
 export const serviceExamples = {
   http: {
     title: 'Kiểm tra giá niêm yết trước khi mở bán',
-    context: 'Đội thương mại chốt giá bàn phím mã 1 là 750.000 ₫ cho lần phát hành. Kiểm tra trực tiếp endpoint danh mục giúp phát hiện dữ liệu sai trước khi chạy luồng giỏ hàng đắt hơn.',
+    context: 'Trước khi mở bán, nhóm đã chốt giá bàn phím mã 1 là 750.000 ₫. Gọi trực tiếp API danh mục để kiểm tra mức giá này trước khi chạy test giỏ hàng qua giao diện, vốn mất nhiều thời gian hơn.',
     blocks: [exampleTest('API niêm yết đúng giá bàn phím mã 1', 'request', `
 const response = await request.get('/api/products.json');
 expect(response.status()).toBe(200);
@@ -13,11 +13,11 @@ const products: { id: number; name: string; price: number }[] = await response.j
 const matches = products.filter(product => product.id === 1);
 expect(matches).toHaveLength(1);
 expect(matches[0]).toMatchObject({ name: 'Bàn phím cơ', price: 750000 });`)],
-    expected: 'Endpoint trả JSON thành công và chỉ có một bản ghi mang ID 1. Lỗi giá hiển thị rõ giá thực nhận ngay cả khi giao diện danh mục vẫn tải bình thường.',
+    expected: 'API trả về JSON và có đúng một sản phẩm mang ID 1. Nếu giá sai, báo cáo cho biết giá API thực sự trả về, kể cả khi danh mục trên trang vẫn tải bình thường.',
   },
   mock: {
     title: 'Danh mục phục hồi sau một lần dịch vụ trả 503',
-    context: 'Khi tải danh mục thất bại, khách phải thấy thông báo và có thể bấm thử lại. Giới hạn mock ở lần gọi đầu để kiểm tra lần thứ hai thực sự lấy dữ liệu từ endpoint demo.',
+    context: 'Nếu lần tải danh mục đầu tiên thất bại, khách cần biết có lỗi và có thể bấm thử lại. Chỉ giả lập lỗi cho lần gọi đầu. Lần bấm thứ hai sẽ lấy dữ liệu từ API của demo.',
     scenario: 'network',
     blocks: [exampleTest('Thử lại sau HTTP 503 khôi phục danh sách', 'page', `
 await page.route('**/api/products.json', route =>
@@ -35,7 +35,7 @@ await expect(page.getByRole('listitem')).toHaveText(['Bàn phím cơ', 'Chuột 
   },
   response: {
     title: 'Đo đúng request phát sinh khi người dùng tải danh mục',
-    context: 'Một trang gửi nhiều request khi khởi động. Để điều tra nút “Gọi API”, bắt riêng GET danh mục trước khi click rồi so số lượng sản phẩm trả về với thông báo trên màn hình.',
+    context: 'Trang gửi nhiều yêu cầu khi vừa mở. Bạn muốn biết riêng lần bấm “Gọi API” lấy về bao nhiêu sản phẩm. Hãy bắt đầu chờ GET danh mục trước khi bấm, rồi so dữ liệu trả về với thông báo trên trang.',
     scenario: 'network',
     blocks: [exampleTest('Thông báo tải khớp với phản hồi của lần bấm', 'page', `
 await page.goto('/practice.html?scenario=network');
@@ -50,11 +50,11 @@ const products = await response.json();
 expect(products.length).toBeGreaterThan(0);
 await expect(page.getByRole('status')).toHaveText('Đã tải ' + products.length + ' sản phẩm');
 await expect(page.getByRole('listitem')).toHaveCount(products.length);`)],
-    expected: 'Một HTTP 503 được báo ngay ở phép kiểm status. Nếu HTTP và JSON đều đúng mà số dòng lệch, test dừng ở phần hiển thị. Đặt điều kiện status sau khi bắt response giữ được sự phân biệt này.',
+    expected: 'Nếu máy chủ trả 503, test dừng ở bước kiểm tra mã HTTP. Nếu phản hồi đúng nhưng giao diện hiện thiếu dòng, test dừng ở bước kiểm tra hiển thị. Vì vậy, ví dụ bắt phản hồi theo URL và phương thức rồi mới kiểm tra mã HTTP.',
   },
   data: {
     title: 'Mỗi worker tự tạo một đơn nháp rồi dọn bản ghi của mình',
-    context: 'Hai nhánh CI cùng dùng một môi trường thử. Dùng chung đơn hàng khiến một nhánh có thể xóa dữ liệu của nhánh kia. Tạo mã tham chiếu riêng cho từng lần chạy và giữ ID do API trả về.',
+    context: 'Hai nhánh CI chạy trên cùng môi trường thử. Nếu cùng dùng một đơn nháp, nhánh này có thể xóa đơn mà nhánh kia đang kiểm tra. Hãy tạo mã tham chiếu riêng cho mỗi lần chạy và giữ ID mà API trả về.',
     project: true,
     prep: 'Mẫu dành cho staging có quyền tạo và xóa đơn thử. Đặt baseURL tới staging. Hợp đồng ví dụ dùng POST /api/drafts trả 201 và {id}, GET theo ID trả reference và status, DELETE trả 204. Điều chỉnh theo API của đội.',
     blocks: [specFile(`import { test, expect } from '@playwright/test';
@@ -77,11 +77,11 @@ test('Đơn nháp mới chỉ thuộc về case vừa chạy', async ({ request 
     expect((await request.delete(url)).status()).toBe(204);
   }
 });`)],
-    expected: 'Những lần chạy song song dùng reference khác nhau. Mỗi lần đọc đúng bản ghi của mình và dọn nó khi kết thúc phần xác minh.',
+    expected: 'Khi chạy song song, mỗi test có một reference riêng, đọc đúng đơn nháp của mình rồi xóa chính đơn đó sau khi kiểm tra.',
   },
   'http-contract': {
     title: 'Chặn thay đổi kiểu price làm hỏng phép cộng ở giỏ hàng',
-    context: 'Ứng dụng vẫn hiển thị được tên khi API vô tình trả price là chuỗi. Nhóm frontend cần biết mọi sản phẩm đều có ID duy nhất, tên có nội dung và giá nguyên không âm theo hợp đồng VND.',
+    context: 'Danh mục vẫn có thể hiển thị tên sản phẩm dù API trả price dưới dạng chuỗi. Giỏ hàng cần giá là số nguyên không âm theo đồng Việt Nam. Mỗi sản phẩm cũng phải có tên và một ID duy nhất.',
     blocks: [exampleTest('Danh mục giữ hợp đồng mà giỏ hàng sử dụng', 'request', `
 const response = await request.get('/api/products.json');
 await expect(response).toBeOK();
@@ -99,7 +99,7 @@ for (const item of items) {
   expect(ids.has(item.id), 'ID bị lặp: ' + item.id).toBe(false);
   ids.add(item.id);
 }`)],
-    expected: 'Thêm trường mô tả không làm gãy test. Đổi 750000 sang chuỗi, gửi tên rỗng hoặc trùng ID đều làm test báo đúng điều kiện vi phạm.',
+    expected: 'Máy chủ có thể thêm trường mô tả mà test vẫn đạt. Nếu giá 750000 bị đổi thành chuỗi, tên rỗng hoặc hai sản phẩm trùng ID, báo cáo cho biết điều kiện nào bị vi phạm.',
   },
   'har-replay': {
     title: 'Ghi lại danh mục một lần rồi phát lại cho lần kiểm tra UI',
@@ -130,7 +130,7 @@ test('Danh mục hiển thị lại từ HAR đã ghi', async ({ browser, page, 
   },
   'graphql-contract': {
     title: 'Một truy vấn sản phẩm trả HTTP 200 nhưng có lỗi nghiệp vụ',
-    context: 'Màn chi tiết hiển thị trắng khi backend nhận một mã hàng đã gỡ. Theo hợp đồng giả định của đội, mã hợp lệ trả sản phẩm, còn mã đã gỡ trả product bằng null và một lỗi PRODUCT_NOT_FOUND.',
+    context: 'Trang chi tiết bị trắng khi người dùng mở một mã hàng đã gỡ. Trong hợp đồng giả định của bài, mã hợp lệ phải trả về sản phẩm. Với mã đã gỡ, trường product phải là null và phản hồi có lỗi PRODUCT_NOT_FOUND.',
     project: true,
     prep: 'Cần dịch vụ staging có POST /graphql, trường Query.product(id: ID!) cho phép null, sản phẩm SKU-1 tên Bàn phím cơ và mã REMOVED đã gỡ. Thiết lập baseURL và quyền đọc theo dự án.',
     blocks: [specFile(`import { test, expect } from '@playwright/test';
@@ -154,11 +154,11 @@ for (const id of ['SKU-1', 'REMOVED']) {
     }
   });
 }`)],
-    expected: 'Cả hai request có thể trả 200. Hai test phân biệt thành công với lỗi bằng data, đường dẫn trường lỗi và mã lỗi đã thỏa thuận với backend.',
+    expected: 'Cả hai yêu cầu có thể trả HTTP 200. Để biết trường hợp nào thành công, các test kiểm tra dữ liệu trong data, đường dẫn tới trường gặp lỗi và mã lỗi quy định trong hợp đồng.',
   },
   fixtures: {
     title: 'Cấp cho mỗi test một checklist đã sẵn sàng',
-    context: 'Nhiều spec của đội bắt đầu bằng việc mở checklist và thêm “Soát release”. Gom thao tác chuẩn bị vào fixture. Mỗi test vẫn nhận một trang riêng nên thao tác xóa ở test này không làm mất việc ở test kia.',
+    context: 'Nhiều test đều bắt đầu bằng việc mở danh sách và thêm “Soát release”. Bạn có thể viết bước chuẩn bị đó một lần trong fixture. Mỗi test vẫn có trang riêng, nên test xóa việc sẽ không làm mất dữ liệu của test đánh dấu hoàn thành.',
     scenario: 'todo',
     blocks: [specFile(`import { test as base, expect, type Locator } from '@playwright/test';
 
@@ -184,11 +184,11 @@ test('Có thể xóa việc vừa tạo', async ({ releaseTask }) => {
   await releaseTask.getByRole('button', { name: 'Xóa' }).click();
   await expect(releaseTask).toHaveCount(0);
 });`)],
-    expected: 'Hai test đạt khi chạy riêng, cùng lúc hoặc đổi thứ tự. Nếu bước thêm việc hỏng, runner chỉ ra lỗi ở fixture trước khi vào logic từng test.',
+    expected: 'Hai test phải đạt khi chạy riêng, chạy cùng lúc hoặc đổi thứ tự. Nếu thêm việc thất bại, báo cáo chỉ tới fixture chuẩn bị dữ liệu trước khi test bắt đầu đánh dấu hoặc xóa việc.',
   },
   auth: {
     title: 'Dùng lại phiên đăng nhập của kế toán trong một context mới',
-    context: 'Bộ regression chỉ đọc hóa đơn. QA muốn đăng nhập một lần và xác nhận phiên đó dùng được ở một trình duyệt context khác. Demo đăng nhập của Academy chỉ lưu trạng thái trong DOM, nên ví dụ này dành cho ứng dụng có phiên thật.',
+    context: 'Nhóm cần chạy lại nhiều test đọc hóa đơn. Họ muốn đăng nhập một lần rồi mở được hóa đơn trong một BrowserContext mới bằng phiên đã lưu. Biểu mẫu đăng nhập trong phòng lab chỉ đổi nội dung DOM. Để chạy ví dụ này, cần ứng dụng có phiên đăng nhập thật.',
     project: true,
     prep: 'Staging cần /login, trang bảo vệ /invoices và phiên bằng cookie hoặc localStorage. Khai báo QA_EMAIL, QA_PASSWORD cho tài khoản thử và cấu hình baseURL. Điều chỉnh nhãn cùng heading theo ứng dụng.',
     blocks: [specFile(`import { test, expect } from '@playwright/test';
@@ -212,11 +212,11 @@ test('Phiên kế toán mở được danh sách hóa đơn', async ({ page, bro
     await accounting.close();
   }
 });`)],
-    expected: 'Context mới mở thẳng trang hóa đơn. Nếu trang chuyển về đăng nhập, kiểm tra thời điểm chụp storageState và cơ chế lưu phiên thực tế. Ví dụ giữ state trong bộ nhớ cho một lần chạy.',
+    expected: 'Trong BrowserContext mới, trang hóa đơn mở thẳng. Nếu bị chuyển về trang đăng nhập, hãy xem test đã lưu storageState lúc nào và ứng dụng lưu phiên ở đâu. Ví dụ chỉ giữ trạng thái trong bộ nhớ của lần chạy đó.',
   },
   pom: {
     title: 'Gom thao tác giỏ hàng dùng chung cho nhiều spec',
-    context: 'Nút “Thêm vào giỏ” lặp ở mọi dòng. Đội muốn việc chọn đúng dòng nằm ở một chỗ, còn người review spec vẫn đọc được sản phẩm nào đã mua và số tiền cần kiểm tra.',
+    context: 'Dòng sản phẩm nào cũng có nút “Thêm vào giỏ”. Đưa cách tìm nút ở đúng dòng vào một hàm dùng chung. Trong test, đồng đội vẫn đọc được tên từng món đã mua và tổng tiền cần kiểm tra.',
     scenario: 'shop',
     blocks: [block('tests/pages/cart.ts', `import { type Page } from '@playwright/test';
 
@@ -245,11 +245,11 @@ test('Cộng bàn phím và chuột vào cùng một giỏ', async ({ page }) =>
   await cart.add('Chuột không dây');
   await expect(cart.total).toHaveText('Tổng tiền: 1.070.000 ₫');
 });`)],
-    expected: 'Hai thao tác dùng cùng phương thức add nhưng chọn hai dòng khác nhau. Tổng 1.070.000 ₫ nằm trực tiếp trong spec để reviewer đối chiếu với giá niêm yết.',
+    expected: 'Test gọi add hai lần, mỗi lần chọn một sản phẩm. Tổng mong đợi 1.070.000 ₫ nằm ngay trong test để người duyệt đối chiếu với giá niêm yết.',
   },
   parameter: {
     title: 'Chạy riêng từng quy tắc chuẩn hóa mã ưu đãi',
-    context: 'Khách thường dán mã từ email có chữ thường hoặc khoảng trắng. Cùng một luồng nhập mã nhưng mỗi biến thể cần tên test riêng để đội biết chính xác đầu vào nào bị hỏng.',
+    context: 'Khách dán mã giảm giá từ email nên mã có thể viết thường hoặc có khoảng trắng ở hai đầu. Viết một kịch bản nhập mã rồi đặt tên riêng cho mỗi dạng đầu vào để dễ nhận ra dạng nào bị từ chối.',
     scenario: 'discount',
     blocks: [specFile(`import { test, expect } from '@playwright/test';
 
@@ -269,7 +269,7 @@ for (const input of inputs) {
     await expect(page.getByTestId('payable')).toHaveText('Tổng thanh toán: 540.000 ₫');
   });
 }`)],
-    expected: 'Report liệt kê ba test độc lập. Với cùng đơn 600.000 ₫, cả ba dạng mã đều giảm 60.000 ₫.',
+    expected: 'Báo cáo có ba test riêng. Với đơn 600.000 ₫, cả ba cách nhập mã đều phải giảm 60.000 ₫.',
   },
   'role-matrix': {
     title: 'Người xem và quản lý xử lý cùng một yêu cầu hoàn tiền',
@@ -295,11 +295,11 @@ for (const role of ['viewer', 'manager']) {
     }
   });
 }`)],
-    expected: 'Hai dòng ma trận cho kết quả khác nhau trên cùng điều khiển. Kết quả này xác nhận hành vi giao diện mô phỏng. Việc backend thực thi quyền cần được xác minh riêng ở môi trường dự án.',
+    expected: 'Người xem không bấm được nút phê duyệt. Quản lý bấm được một lần, sau đó nút bị khóa. Đây là kết quả trên giao diện mô phỏng. Quyền mà máy chủ thực thi cần được kiểm tra riêng trong môi trường của dự án.',
   },
   'acceptance-criteria': {
     title: 'Chuyển câu “đơn đủ 500 nghìn được giảm 10%” thành tiêu chí kiểm được',
-    context: 'Trong refinement, PO xác nhận “đủ” bao gồm chính xác 500.000 ₫. Viết ví dụ số cụ thể ngay trong ticket rồi đưa ca sát ngưỡng này vào smoke test của pull request.',
+    context: 'Khi bàn yêu cầu, người phụ trách sản phẩm xác nhận đơn đúng 500.000 ₫ cũng được giảm. Ghi con số này vào phiếu yêu cầu và thêm trường hợp đúng ngưỡng vào nhóm smoke test chạy trên mỗi PR.',
     scenario: 'discount',
     blocks: [block('Tiêu chí trong ticket', `AC-01 · Đơn vừa đủ ngưỡng
 Cho giỏ hàng có tạm tính 500.000 ₫.
@@ -321,7 +321,7 @@ test('AC-01 · Đơn đúng 500.000 đồng được hưởng ưu đãi', { tag:
   },
   boundaries: {
     title: 'Phân biệt sai ngưỡng, sai mã và sai cách làm tròn',
-    context: 'Hai điều kiện quyết định giảm giá là mã hợp lệ và tổng đạt ngưỡng. Chọn các đầu vào chỉ khác một yếu tố mỗi lần, rồi thêm 500.005 ₫ để đi qua điểm làm tròn nửa đồng.',
+    context: 'Mã chỉ có tác dụng khi nhập đúng và đơn đạt ngưỡng. Mỗi lần thử, hãy đổi riêng số tiền hoặc mã để biết điều kiện nào ảnh hưởng đến kết quả. Thêm đơn 500.005 ₫ để kiểm tra cách làm tròn khi số tiền giảm lẻ nửa đồng.',
     scenario: 'discount',
     blocks: [specFile(`import { test, expect } from '@playwright/test';
 
@@ -342,7 +342,7 @@ for (const [subtotal, code, message, total] of cases) {
     await expect(page.getByTestId('payable')).toHaveText('Tổng thanh toán: ' + total + ' ₫');
   });
 }`)],
-    expected: 'Có năm dòng kết quả. Với 500.005 ₫, số giảm 50.000,5 ₫ được làm tròn thành 50.001 ₫ nên khách trả 450.004 ₫. Dữ liệu kỳ vọng viết sẵn giúp phát hiện lỗi làm tròn trong ứng dụng.',
+    expected: 'Báo cáo có năm trường hợp. Với đơn 500.005 ₫, số tiền giảm là 50.000,5 ₫, làm tròn thành 50.001 ₫. Khách phải trả 450.004 ₫. Viết sẵn con số này trong test để đối chiếu với phép tính của ứng dụng.',
   },
   'sql-verification': {
     title: 'Đối soát một đơn thử khi UI đúng nhưng báo cáo doanh thu lệch',
@@ -359,6 +359,6 @@ ORDER BY id;
 
 COMMIT;`), block('Dòng kỳ vọng cho lần chạy mẫu', `client_reference  subtotal_vnd  discount_vnd  payable_vnd  matching_orders
 QA-RUN-2048       500000        50000         450000       1`)],
-    expected: 'Một dòng duy nhất, số giảm 50.000 và số phải trả 450.000. Hai dòng cùng mã gợi ý cần điều tra gửi lặp. Nếu không có dòng, đối chiếu lại môi trường, mã tham chiếu và thời điểm ghi trước khi kết luận.',
+    expected: 'Kết quả cần có đúng một dòng, số tiền giảm 50.000 ₫ và số phải trả 450.000 ₫. Nếu thấy hai dòng cùng mã, hãy xem thao tác tạo đơn có bị gửi hai lần không. Nếu không thấy dòng nào, kiểm tra lại môi trường, mã tham chiếu và thời điểm ghi dữ liệu.',
   },
 };

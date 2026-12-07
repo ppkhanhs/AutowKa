@@ -118,6 +118,36 @@ kbd { color: var(--muted); background: var(--raised); border: 1px solid var(--li
 .icon-button, .profile { display: inline-grid; place-items: center; color: var(--sub); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); width: 44px; height: 44px; padding: 0; flex-shrink: 0; }
 .icon-button:hover, .profile:hover { border-color: var(--line-hover); background: var(--raised); color: var(--text); }
 .profile { color: var(--accent); }
+.account-entry { display: inline-flex; align-items: center; gap: .35rem; color: var(--accent); min-height: 44px; font-weight: 600; white-space: nowrap; }
+.account-card { max-width: 36rem; margin: 1rem auto; padding: clamp(1rem,3vw,2rem); }
+.account-card h1 { font-size: 1.65rem; }
+.account-card p, .admin-header p, .traffic-detail p { color: var(--sub); line-height: 1.65; }
+.account-form { display: grid; gap: .85rem; margin-top: 1rem; }
+.account-form label, .admin-header label, .admin-search label { display: grid; gap: .35rem; font-weight: 600; }
+.account-form input, .admin-search input, .admin-header select { border: 1px solid var(--line-hover); color: var(--text); background: var(--surface); border-radius: var(--radius); padding: .55rem .7rem; min-height: 44px; width: 100%; }
+.account-card [role=status]:empty, .admin-status:empty { display: none; }
+.account-switch { margin-top: 1.25rem; }
+.account-switch a { color: var(--accent); text-decoration: underline; }
+.account-info { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .6rem 1rem; margin-block: 1rem; overflow-wrap: anywhere; }
+.account-info dt { color: var(--sub); }
+.account-info dd { margin: 0; }
+.admin-header, .admin-controls, .admin-search, .admin-pagination { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; }
+.admin-header, .admin-controls { justify-content: space-between; margin-bottom: 1rem; }
+.admin-header h1, .account-card h1 { margin-bottom: .4rem; }
+.admin-stats .content-card { display: grid; gap: .3rem; padding: 1rem; }
+.admin-stats strong { font-size: 1.7rem; }
+.admin-stats span, .admin-controls [data-policy] span, .admin-table small { color: var(--sub); }
+.traffic-detail, .admin-pagination, .admin-table, .admin-status { margin-block: 1rem; }
+.admin-table { overflow-x: auto; }
+.admin-table table { width: 100%; border-collapse: collapse; }
+.admin-table th, .admin-table td { text-align: left; padding: .55rem .65rem; border-bottom: 1px solid var(--line); }
+.admin-table small, .admin-controls [data-policy] span { display: block; }
+.admin-pagination { align-items: center; }
+@media (max-width: 760px) {
+  .account-entry { width: 44px; justify-content: center; }
+  .account-entry span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #admin-panel, .admin-search label { min-width: 0; }
+}
 .mobile-menu, .mobile-nav { display: none; }
 main { width: 100%; max-width: 1360px; margin: 0 auto; padding: clamp(1.5rem,3.2vw,2.9rem) clamp(1.25rem,3.55vw,3.2rem) 4rem; flex: 1; }
 .home-intro { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.86fr); align-items: center; column-gap: clamp(1.25rem,3.95vw,4rem); padding-bottom: clamp(1.65rem,3.6vw,3rem); border-bottom: 1px solid var(--line); }
