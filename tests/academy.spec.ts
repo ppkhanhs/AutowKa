@@ -4,6 +4,40 @@ import { lessons } from '../dist/content.js';
 import { questions } from '../dist/questions.js';
 import { courseCatalog } from '../dist/course-review.js';
 
+test('mỗi bài có tình huống, mã ví dụ và kết quả mong đợi', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  for (const lesson of lessons) {
+    await page.goto('/#lesson/' + lesson.id);
+    const example = page.getByRole('region', { name: 'Ví dụ thực tế' });
+    await expect(example.getByRole('heading', { name: lesson.example.title, exact: true })).toBeVisible();
+    await expect(example.getByRole('heading', { name: 'Kết quả mong đợi' })).toBeVisible();
+    const samples = example.locator(':scope > .code-block code');
+    await expect(samples).toHaveCount(lesson.example.blocks.length);
+    for (const [index, block] of lesson.example.blocks.entries()) {
+      expect(await samples.nth(index).textContent()).toBe(block.code);
+    }
+  }
+});
+
+test('tìm ví dụ theo tình huống và sao chép đúng tệp trên màn hình hẹp', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('textbox', { name: 'Tìm bài học, bài lab hoặc khóa học' }).fill('Gom thao tác giỏ hàng dùng chung');
+  await page.getByRole('dialog').getByRole('link', { name: /Page Object Model và helper/ }).click();
+  const example = page.getByRole('region', { name: 'Ví dụ thực tế' });
+  const spec = example.locator('.code-block').filter({ has: page.getByText('tests/pom.spec.ts', { exact: true }) });
+  await spec.getByRole('button', { name: 'Sao chép' }).click();
+  const displayed = await spec.locator('code').textContent();
+  await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')).toBe(displayed);
+  await expect(example.getByRole('link', { name: /Mở màn hình demo/ })).toHaveAttribute('href', 'practice.html?scenario=shop');
+  await example.getByText('Cách chạy trên máy', { exact: true }).click();
+  await expect(example.getByText('npx playwright test tests/pom.spec.ts --project=chromium')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('tìm bài học, lưu bài và giữ tiến độ sau khi tải lại', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Học kiểm thử tự động với Playwright');

@@ -223,9 +223,28 @@ function modulePage(module) {
     <div class="row-list">${list.map(lessonRow).join('')}</div>`;
 }
 function codeBlock(code, lang='TypeScript') {
-  return `<div class="code-block"><div class="code-bar"><span>${icon('code',17)} ${lang}</span>
+  return `<div class="code-block"><div class="code-bar"><span>${icon('code',17)} ${escape(lang)}</span>
     <button class="text-button copy-code" data-action="copy">${icon('copy',16)} Sao chép</button></div>
     <pre tabindex="0"><code>${escape(code)}</code></pre></div>`;
+}
+function lessonExample({ id, example }) {
+  const specPath = 'tests/' + id + '.spec.ts';
+  const hasSpec = example.blocks.some(part => part.spec);
+  const setup = !example.project && hasSpec ? `<details class="example-run"><summary>Cách chạy trên máy</summary>
+    <p>Giải nén <a class="source-link" href="assets/playwright-demo-kit.zip" download>bộ thực hành</a> và mở terminal ở thư mục chứa package.json.
+    Chạy <code>npm ci</code> và <code>npx playwright install chromium</code> ở lần đầu.
+    Lưu mã theo tên tệp ghi trên từng khối rồi chạy lệnh dưới đây.</p>
+    ${codeBlock('npx playwright test ' + specPath + ' --project=chromium','Terminal')}</details>` : '';
+  const demo = example.scenario ? `<a class="source-link example-demo" href="practice.html?scenario=${encodeURIComponent(example.scenario)}" target="_blank" rel="noopener">Mở màn hình demo (tab mới) ${icon('external',14)}</a>` : '';
+  const kit = !hasSpec && !example.project ? '<a class="source-link example-demo" href="assets/playwright-demo-kit.zip" download>Tải bộ thực hành</a>' : '';
+  return `<section class="lesson-example" aria-labelledby="example-heading">
+    <h2 id="example-heading">Ví dụ thực tế</h2><h3>${escape(example.title)}</h3>
+    <p>${escape(example.context)}</p>
+    ${example.prep ? `<p class="example-prep"><strong>${example.project ? 'Điều kiện của dự án' : 'Chuẩn bị'}</strong> · ${escape(example.prep)}</p>` : ''}
+    ${demo}${kit}${setup}
+    ${example.blocks.map(part => codeBlock(part.code,part.spec ? specPath : part.label)).join('')}
+    <h3>Kết quả mong đợi</h3><p>${escape(example.expected)}</p>
+    </section>`;
 }
 function lessonPage(lesson) {
   const module = lookup(modules,lesson.module);
@@ -243,7 +262,7 @@ function lessonPage(lesson) {
     <button class="text-button ${saved ? 'bookmarked' : ''}" data-action="bookmark" aria-pressed="${saved}">${icon('bookmark',17)} ${saved ? 'Đã lưu' : 'Lưu bài'}</button></div>
     <section><h2>Khái niệm</h2><p>${escape(lesson.explanation)}</p></section>
     <section><h2>Cách áp dụng</h2><p>${escape(lesson.workflow)}</p></section>
-    <section><h2>Ví dụ</h2>${codeBlock(lesson.code, lesson.language ?? (['setup','codegen','debugging','flake','shards'].includes(lesson.id) ? 'Terminal' : lesson.id === 'pipeline' ? 'YAML' : 'TypeScript'))}</section>
+    ${lessonExample(lesson)}
     <aside class="tip">${icon('bulb',22)}<div><h3>Lỗi thường gặp</h3><p>${escape(lesson.pitfall)}</p></div></aside>
     <div class="lesson-source">${sourceLink(lesson.doc)}</div>
     <div class="lesson-actions"><button class="button ${done ? 'secondary' : 'primary'}" data-action="complete" aria-pressed="${done}">${icon('checkCircle',18)} ${done ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</button>
@@ -466,7 +485,9 @@ function filterPage(type) {
   if (route.key === 'courses') byId('filtered-list').innerHTML = courseCards(type);
 }
 const searchIndex = [
-  ...lessons.map(item => ({title:item.title,tag:'Bài học',href:'#lesson/' + item.id,glyph:'book',text:[item.explanation,item.workflow,item.code].join(' ')})),
+  ...lessons.map(item => ({title:item.title,tag:'Bài học',href:'#lesson/' + item.id,glyph:'book',
+    text:[item.explanation,item.workflow,item.example.title,item.example.context,item.example.expected,
+      ...item.example.blocks.map(part => part.code)].join(' ')})),
   ...modules.map(item => ({title:item.title,tag:'Học phần',href:'#module/' + item.id,glyph:item.icon,text:item.desc})),
   ...labs.map(item => ({title:item.title,tag:'Bài lab',href:'#lab/' + item.id,glyph:'flask',text:item.desc + ' ' + item.task})),
   ...courseCatalog.map(item => ({title:item.title,tag:'Khóa học',href:'#courses/' + item.id,glyph:'target',text:item.platform + ' ' + item.topics})),

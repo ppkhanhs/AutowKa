@@ -1,4 +1,7 @@
 import { careerLessons } from './career-lessons.js';
+import { interfaceExamples } from './examples/interface.js';
+import { serviceExamples } from './examples/services.js';
+import { deliveryExamples } from './examples/delivery.js';
 
 export const docs = {
   intro: ['Cài đặt Playwright', 'intro'],
@@ -55,242 +58,113 @@ export const modules = [
   {id:'quality', title:'Chiến lược kiểm thử', desc:'Visual testing, accessibility, test matrix và dự án tổng hợp.', level:'Nâng cao', icon:'target', tone:'teal'},
 ];
 
-// Each lesson has an explanation, a workflow, a common mistake and a working pattern.
 const lessonData = [
 ['strategy','start','Automation testing kiểm tra điều gì?',10,'Automated test chuyển một kỳ vọng về hành vi thành phép kiểm tra có thể lặp lại. Unit test cô lập logic, integration test kiểm tra ranh giới giữa các thành phần, còn E2E xác nhận luồng quan trọng từ góc nhìn người dùng qua nhiều lớp.',
 'Chọn một luồng có tác động rõ ràng như thanh toán. Ghi điều kiện đầu vào, hành động và kết quả quan sát được. Đặt các biến thể tính giá ở lớp unit hoặc API và giữ vài luồng chính tại lớp UI.',
-'Đếm số lượng test dễ tạo động lực sai. Theo dõi luồng rủi ro đã được bao phủ và thời gian đội cần để hiểu một lỗi CI.',`// Given: giỏ có mặt hàng hợp lệ
-// When: người mua xác nhận đơn
-// Then: màn hình hiển thị mã đơn hàng`,'practices'],
+'Đếm số lượng test dễ tạo động lực sai. Theo dõi luồng rủi ro đã được bao phủ và thời gian đội cần để hiểu một lỗi CI.','practices'],
 ['setup','start','Cài đặt Playwright Test',12,'Playwright Test cung cấp runner, fixture trình duyệt, assertions và reporter. Dự án TypeScript có thể khởi tạo bằng npm. Trình duyệt Playwright dùng cần được cài riêng, kể cả sau một số lần nâng phiên bản.',
 'Kiểm tra yêu cầu Node của phiên bản trong tài liệu. Khởi tạo dự án, cài browser và chạy test mẫu. Commit package-lock.json để npm ci tái lập dependency trên CI.',
-'Kiểm tra phiên bản CLI và cache browser khi môi trường báo thiếu executable. Cài browser qua CLI của cùng dự án.',`npm init playwright@latest
-npx playwright install
-npx playwright test --project=chromium
-npx playwright show-report`,'intro'],
+'Kiểm tra phiên bản CLI và cache browser khi môi trường báo thiếu executable. Cài browser qua CLI của cùng dự án.','intro'],
 ['ts','start','TypeScript và async/await',14,'Các hành động I/O trả về Promise. await đảm bảo thứ tự và truyền lỗi về runner. Locator là mô tả cách tìm phần tử. Việc tạo locator thông thường là đồng bộ, còn click và assertions async cần await.',
 'Bắt đầu bằng biến const và object có kiểu rõ ràng. Viết hàm async có đầu vào kiểu Page. Chạy npx tsc --noEmit trong dự án có tsconfig nếu pipeline cần kiểm tra kiểu.',
-'Array.forEach(async ...) không đợi callback kết thúc. Dùng for...of khi cần thứ tự và Promise.all khi các việc độc lập hoặc phải đăng ký chờ cùng một hành động.',`import { type Page } from '@playwright/test';
-
-async function signIn(page: Page, email: string) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mật khẩu').fill('academy123');
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
-}`,'writing','login'],
+'Array.forEach(async ...) không đợi callback kết thúc. Dùng for...of khi cần thứ tự và Promise.all khi các việc độc lập hoặc phải đăng ký chờ cùng một hành động.','writing','login'],
 ['first-test','start','Viết test Playwright đầu tiên',15,'Một spec khai báo test và có thể nhận fixture page. Phần Arrange đặt trạng thái ban đầu. Act thực hiện hành động. Assert diễn đạt kết quả người dùng nhìn thấy.',
 'Chạy web bằng node server.mjs từ thư mục dự án. Dùng URL /practice.html?scenario=login với BASE_URL localhost hoặc Playwright baseURL. Thử đổi chuỗi mong đợi và quan sát nơi assertion thất bại.',
-'Một click thành công chỉ cho biết hành động xảy ra. Hãy kiểm tra kết quả nghiệp vụ sau click.',`import { expect, test } from '@playwright/test';
-
-test('người dùng nhìn thấy form đăng nhập', async ({ page }) => {
-  await page.goto('http://localhost:4173/practice.html?scenario=login');
-  await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
-});`,'writing','login'],
+'Một click thành công chỉ cho biết hành động xảy ra. Hãy kiểm tra kết quả nghiệp vụ sau click.','writing','login'],
 ['roles','ui','Locator theo role, label và test id',16,'Role và accessible name mô tả ý nghĩa của giao diện. getByLabel giúp tìm ô form theo nhãn liên kết. getByTestId tạo hợp đồng ổn định khi không có tên phù hợp, ví dụ vùng status nội bộ cần phân biệt.',
 'Dùng role cho nút, heading và link. Dùng label cho input. Giới hạn vùng tìm kiếm khi có nút giống nhau. Chỉ dùng CSS theo cấu trúc nếu việc định vị theo ngữ nghĩa hoặc test id không phù hợp.',
-'Hai điểm bấm có cùng tên sẽ gây lỗi strictness khi thao tác. Thu hẹp phạm vi theo card hoặc row thay vì chọn vị trí tùy ý.',`const row = page.getByRole('row').filter({ hasText: 'Mai Linh' });
-await expect(row.getByRole('cell', { name: 'Đang hoạt động' })).toBeVisible();`,'locators','table'],
+'Hai điểm bấm có cùng tên sẽ gây lỗi strictness khi thao tác. Thu hẹp phạm vi theo card hoặc row thay vì chọn vị trí tùy ý.','locators','table'],
 ['actions','ui','Nhập liệu, phím tắt và chọn tùy chọn',13,'fill đặt giá trị cho ô nhập. press mô phỏng một phím, hữu ích với Enter và Tab. check bảo đảm checkbox được chọn. selectOption dành cho thẻ select gốc.',
 'Thực hiện thao tác đúng kiểu control. Kiểm tra giá trị hoặc thông báo sau khi lưu để xác nhận thay đổi. Thử test bằng bàn phím với tab order tự nhiên.',
-'Control combobox tùy biến có thể cần click để mở rồi chọn option bằng role. selectOption chờ một select gốc.',`await page.getByLabel('Họ tên').fill('An Nguyễn');
-await page.getByLabel('Vai trò').selectOption('qa');
-await page.getByLabel('Đồng ý điều khoản').check();
-await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();`,'input','form'],
+'Control combobox tùy biến có thể cần click để mở rồi chọn option bằng role. selectOption chờ một select gốc.','input','form'],
 ['expect','ui','Web-first assertions',15,'Các matcher như toHaveText, toHaveCount và toBeVisible đọc lại trạng thái cho đến khi điều kiện đạt hoặc hết timeout. Matcher giá trị thông thường như toBe kiểm tra giá trị đã có.',
 'Dùng matcher phản ánh đúng yêu cầu. Chọn toHaveText khi cần cả chuỗi, toContainText khi cần một phần. Dùng not cho điều kiện phủ định và ghi thông báo tùy chỉnh ở kiểm tra khó hiểu.',
-'Truyền kết quả isVisible() vào toBe(true) tạo phép kiểm một thời điểm. Dùng toBeVisible() cho trạng thái UI đến muộn.',`const status = page.getByRole('status');
-await expect(status).toHaveText('Dữ liệu đã sẵn sàng');
-await expect(page.getByText('Đang tải…')).not.toBeVisible();`,'assertions','dynamic'],
+'Truyền kết quả isVisible() vào toBe(true) tạo phép kiểm một thời điểm. Dùng toBeVisible() cho trạng thái UI đến muộn.','assertions','dynamic'],
 ['wait','ui','Auto-waiting và UI cập nhật bất đồng bộ',15,'Playwright kiểm tra các điều kiện phù hợp với thao tác, chẳng hạn nút có thể nhìn thấy, ổn định, nhận sự kiện và được bật trước khi click. Auto-wait của thao tác và retry của assertion là hai cơ chế riêng.',
 'Kích hoạt tác vụ, chờ tín hiệu nghiệp vụ như kết quả tải về hoặc nút được bật, rồi mới thực hiện bước tiếp. Khi cần chờ response, đăng ký waitForResponse trước click.',
-'Chèn sleep cho giao diện tải chậm làm test vừa tốn thời gian vừa thất bại khi tốc độ thay đổi. Xác định điều kiện có ý nghĩa thay cho thời lượng cố định.',`await page.getByRole('button', { name: 'Tải dữ liệu' }).click();
-await expect(page.getByRole('status')).toHaveText('Dữ liệu đã sẵn sàng');`,'waiting','dynamic'],
+'Chèn sleep cho giao diện tải chậm làm test vừa tốn thời gian vừa thất bại khi tốc độ thay đổi. Xác định điều kiện có ý nghĩa thay cho thời lượng cố định.','waiting','dynamic'],
 ['codegen','ui','Ghi thao tác và tinh chỉnh locator',11,'Codegen ghi tương tác thực và gợi ý locator. Một bản ghi là điểm khởi đầu để tìm hiểu luồng, rồi cần được biên tập thành test có mục tiêu.',
 'Khởi động ứng dụng và codegen. Thực hiện một luồng ngắn. Đặt tên test theo hành vi, bỏ thao tác thừa, đổi dữ liệu hard-code khi cần và tự bổ sung assertion.',
-'Cảnh giác với locator dựa trên thứ tự do dữ liệu tình cờ. Mở UI mode để thử lại khi danh sách có nhiều bản ghi.',`npx playwright codegen "http://localhost:4173/practice.html?scenario=shop"
-npx playwright test --ui`,'codegen','shop'],
+'Cảnh giác với locator dựa trên thứ tự do dữ liệu tình cờ. Mở UI mode để thử lại khi danh sách có nhiều bản ghi.','codegen','shop'],
 ['frames','browser','Iframe và ranh giới tài liệu',12,'Mỗi iframe có tài liệu DOM riêng. page.getByRole() tìm trong tài liệu chính. frameLocator tìm iframe và tạo phạm vi truy vấn bên trong đó.',
 'Xác định một selector iframe duy nhất. Dùng getByRole hoặc getByLabel trong frame. Sau khi lưu, kiểm tra phản hồi ở frame hoặc tài liệu chính tùy hợp đồng của sản phẩm.',
-'Locator ở trang ngoài không tìm được node bên trong. Kiểm tra frame có xuất hiện đúng và selector không khớp nhiều frame.',`const frame = page.frameLocator('iframe[title="Biểu mẫu nhúng"]');
-await frame.getByLabel('Mã xác nhận').fill('2468');
-await frame.getByRole('button', { name: 'Xác nhận mã' }).click();
-await expect(frame.getByRole('status')).toHaveText('Đã xác nhận');`,'frames','frame'],
+'Locator ở trang ngoài không tìm được node bên trong. Kiểm tra frame có xuất hiện đúng và selector không khớp nhiều frame.','frames','frame'],
 ['pages','browser','Tab mới và popup',12,'Một BrowserContext có thể chứa nhiều Page. Popup sinh từ một page có thể được chờ qua sự kiện popup. Context có thể lắng nghe page khi cần bắt tab mới bất kỳ.',
 'Đăng ký promise trước khi nhấp link target=_blank. Dùng page mới để kiểm tra heading và URL. Đóng tab sau khi hoàn tất nếu nó không thuộc vòng đời chuẩn của test.',
-'Không suy ra tab cuối trong context.pages() ngay sau click. Sự kiện cho biết chính xác lúc trang mới xuất hiện.',`const popupPromise = page.waitForEvent('popup');
-await page.getByRole('link', { name: 'Mở hóa đơn' }).click();
-const popup = await popupPromise;
-await expect(popup.getByRole('heading', { name: 'Hóa đơn mẫu' })).toBeVisible();`,'pages','popup'],
+'Không suy ra tab cuối trong context.pages() ngay sau click. Sự kiện cho biết chính xác lúc trang mới xuất hiện.','pages','popup'],
 ['dialogs','browser','Alert, confirm và dialog HTML',12,'Dialog JavaScript chặn tương tác cho đến khi được xử lý. Playwright tự dismiss khi không có listener. Dialog HTML là phần tử thông thường và có thể định vị bằng role dialog.',
 'Đăng ký page.once trước thao tác tạo confirm. Trong handler, accept hoặc dismiss. Sau đó xác nhận trạng thái người dùng quan sát được, chẳng hạn mục bị xóa.',
-'Listener đọc message rồi bỏ qua accept/dismiss khiến click chờ. Dùng once để handler không ảnh hưởng các dialog sau.',`page.once('dialog', async dialog => { await dialog.accept(); });
-await page.getByRole('button', { name: 'Xóa bản nháp' }).click();
-await expect(page.getByRole('status')).toHaveText('Đã xóa bản nháp');`,'dialogs','dialog'],
+'Listener đọc message rồi bỏ qua accept/dismiss khiến click chờ. Dùng once để handler không ảnh hưởng các dialog sau.','dialogs','dialog'],
 ['files','browser','Upload và download tệp',12,'setInputFiles gán tệp cho input type=file. Sự kiện download cho phép đợi file và lưu nó ra thư mục riêng của lần chạy. Kiểm tra tên hoặc nội dung khi chúng là yêu cầu.',
 'Đưa fixture nhỏ vào dự án hoặc tạo bằng Buffer. Khi tải xuống, đặt promise trước click và lưu vào testInfo.outputPath. Giữ artifacts không chứa dữ liệu nhạy cảm.',
-'Đừng dựa vào hộp chọn file của hệ điều hành. Dùng setInputFiles hoặc sự kiện filechooser đã được đăng ký trước click.',`await page.getByLabel('Tệp đính kèm').setInputFiles({
-  name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('QA Academy'),
-});
-const pending = page.waitForEvent('download');
-await page.getByRole('link', { name: 'Tải mẫu CSV' }).click();
-const download = await pending;
-expect(download.suggestedFilename()).toBe('academy.csv');`,'downloads','upload'],
+'Đừng dựa vào hộp chọn file của hệ điều hành. Dùng setInputFiles hoặc sự kiện filechooser đã được đăng ký trước click.','downloads','upload'],
 ['http','api','Test HTTP với APIRequestContext',16,'Fixture request gửi HTTP độc lập với UI và trả về APIResponse. Một test API thường kiểm tra status, một phần body, headers nếu quan trọng và tác động lên trạng thái hệ thống.',
 'Dùng API test cho validation và lỗi nghiệp vụ. Chuẩn bị và dọn dữ liệu bằng API riêng của môi trường test. Với dữ liệu lab tĩnh, kiểm tra hợp đồng GET rồi thử mock lỗi ở lớp UI.',
-'Status 200 không chứng minh JSON đúng. Kiểm tra ít nhất các trường nghiệp vụ quan trọng và kiểu dữ liệu cần giữ ổn định.',`const response = await request.get('/api/products.json');
-await expect(response).toBeOK();
-const products = await response.json();
-expect(products).toEqual(expect.arrayContaining([
-  expect.objectContaining({ name: 'Bàn phím cơ' }),
-]));`,'api','network'],
+'Status 200 không chứng minh JSON đúng. Kiểm tra ít nhất các trường nghiệp vụ quan trọng và kiểu dữ liệu cần giữ ổn định.','api','network'],
 ['mock','api','Giả lập API và kiểm tra giao diện lỗi',16,'page.route đăng ký bộ xử lý cho request khớp URL. route.fulfill trả về status và dữ liệu đã định. Kỹ thuật này làm cho trạng thái lỗi, rỗng hoặc chậm có thể lặp lại.',
 'Đăng ký route trước khi trang phát request. Chọn một phản hồi rõ ràng cho mỗi kịch bản. Thêm ít nhất một luồng tích hợp với backend thật ở môi trường cho phép để kiểm tra hợp đồng hai phía.',
-'Nếu request đã phát trước khi mock được cài, dữ liệu thật có thể lọt vào test. Với ứng dụng dùng Service Worker, xem tài liệu network khi route không bắt được request.',`await page.route('**/api/products.json', route =>
-  route.fulfill({ status: 503, json: { message: 'Unavailable' } }));
-await page.goto('/practice.html?scenario=network');
-await page.getByRole('button', { name: 'Gọi API' }).click();
-await expect(page.getByRole('status')).toHaveText('Không thể tải dữ liệu');`,'mock','network'],
+'Nếu request đã phát trước khi mock được cài, dữ liệu thật có thể lọt vào test. Với ứng dụng dùng Service Worker, xem tài liệu network khi route không bắt được request.','mock','network'],
 ['response','api','Chờ request và response có mục đích',14,'waitForResponse đồng bộ hóa test với một response cụ thể. Khi có nhiều request cùng URL, thêm điều kiện method, status hoặc dữ liệu nhận dạng để tránh nhận nhầm.',
 'Xác định endpoint do hành động kích hoạt. Khởi tạo promise, thực hiện hành động rồi await promise. Sau đó vẫn kiểm tra thông báo UI nếu UI là kết quả chính.',
-'Chờ network idle có thể không kết thúc với ứng dụng polling và cũng không đồng nghĩa UI đã cập nhật. Kết hợp response cụ thể với assertion UI.',`const pending = page.waitForResponse(response =>
-  response.url().endsWith('/api/products.json') &&
-  response.request().method() === 'GET');
-await page.getByRole('button', { name: 'Gọi API' }).click();
-const result = await pending;
-expect(result.status()).toBe(200);`,'network','network'],
+'Chờ network idle có thể không kết thúc với ứng dụng polling và cũng không đồng nghĩa UI đã cập nhật. Kết hợp response cụ thể với assertion UI.','network','network'],
 ['data','api','Seed, cleanup và dữ liệu song song',15,'Test dữ liệu cần sở hữu bản ghi của nó. Gắn định danh duy nhất giúp workers không sửa trùng. Tạo dữ liệu bằng API tiết kiệm thời gian khi việc tạo qua UI nằm ngoài mục tiêu của test.',
 'Tách dữ liệu đọc dùng chung và dữ liệu ghi riêng. Đưa cleanup vào finally hoặc teardown fixture. Nếu cleanup thất bại, lưu ID để điều tra và dọn lại.',
-'Khôi phục cả cơ sở dữ liệu sau từng test có thể phá dữ liệu worker khác. Xóa đúng tài nguyên do test vừa tạo.',`// Mẫu cho ứng dụng có API tạo và xóa bản ghi.
-const created = await request.post('/test-data/orders', { data: { total: 200 } });
-await expect(created).toBeOK();
-const order = await created.json();
-try {
-  // Dùng order.id để kiểm tra nghiệp vụ.
-} finally {
-  await request.delete('/test-data/orders/' + order.id);
-}`,'api'],
+'Khôi phục cả cơ sở dữ liệu sau từng test có thể phá dữ liệu worker khác. Xóa đúng tài nguyên do test vừa tạo.','api'],
 ['fixtures','architecture','Fixtures và vòng đời test',17,'Fixture thiết lập tài nguyên, truyền nó cho test qua use rồi dọn dẹp. Fixture test-scoped phù hợp với dữ liệu cô lập. Worker-scoped phù hợp chi phí khởi tạo cao và trạng thái đã được phân vùng.',
 'Mở rộng base test bằng test.extend. Chỉ dựng fixture khi test yêu cầu. Dùng finally cho tài nguyên cần cleanup sau use. Giữ fixture tên theo mục đích nghiệp vụ.',
-'Biến toàn cục hoặc beforeAll mở một page dùng chung có thể làm test phụ thuộc thứ tự. Dùng page fixture mặc định cho phần lớn tác vụ.',`import { test as base, type Locator } from '@playwright/test';
-
-export const test = base.extend<{ status: Locator }>({
-  status: async ({ page }, use) => {
-    await use(page.getByRole('status'));
-  },
-});`,'fixtures','dynamic'],
+'Biến toàn cục hoặc beforeAll mở một page dùng chung có thể làm test phụ thuộc thứ tự. Dùng page fixture mặc định cho phần lớn tác vụ.','fixtures','dynamic'],
 ['auth','architecture','Đăng nhập, storageState và phân quyền',17,'storageState lưu trạng thái xác thực do site dùng, thường là cookies hoặc local storage. Setup project có thể tạo file rồi projects khác tải file đó. Tài khoản ghi dữ liệu nên được phân theo worker hoặc theo test.',
 'Chờ tín hiệu đăng nhập hoàn tất trước khi lưu. Bỏ thư mục auth khỏi Git. Dùng state khác cho admin và user. Giữ một nhóm test đăng nhập qua UI vì bản thân luồng đăng nhập cũng cần kiểm tra.',
-'storageState có thể mang phiên có quyền truy cập. Tránh đưa file vào artifacts mặc định hoặc commit. Session storage có cơ chế riêng, xem hướng dẫn xác thực.',`await expect(page.getByRole('heading', { name: 'Khu vực thành viên' })).toBeVisible();
-await page.context().storageState({ path: 'playwright/.auth/user.json' });
-// playwright.config.ts: use: { storageState: 'playwright/.auth/user.json' }`,'auth','login'],
+'storageState có thể mang phiên có quyền truy cập. Tránh đưa file vào artifacts mặc định hoặc commit. Session storage có cơ chế riêng, xem hướng dẫn xác thực.','auth','login'],
 ['pom','architecture','Page Object Model và helper',16,'Page object gom kiến thức về màn hình và các thao tác thường được dùng. Dùng đối tượng nhỏ theo màn hình hoặc component để test đọc như nghiệp vụ và selector có một nơi bảo trì.',
 'Trích các thao tác lặp lại sau khi đã có vài test. Giữ assertion đặc thù trong test. Tạo helper riêng cho luồng setup API hoặc sinh dữ liệu.',
-'Một lớp cơ sở bọc mọi click khiến người đọc đi qua nhiều file trước khi hiểu hành vi. Chỉ tạo abstraction khi có lặp thực tế.',`import { type Page } from '@playwright/test';
-
-export class ShopPage {
-  constructor(private page: Page) {}
-  async add(name: string) {
-    const item = this.page.getByRole('listitem').filter({ hasText: name });
-    await item.getByRole('button', { name: 'Thêm vào giỏ' }).click();
-  }
-}`,'pom','shop'],
+'Một lớp cơ sở bọc mọi click khiến người đọc đi qua nhiều file trước khi hiểu hành vi. Chỉ tạo abstraction khi có lặp thực tế.','pom','shop'],
 ['parameter','architecture','Data-driven và biên giá trị',14,'Parameterized test tạo nhiều test tên riêng từ cùng một mẫu. Chọn đại diện cho lớp tương đương và biên quan trọng để bộ test nhỏ nhưng có sức phát hiện lỗi.',
 'Khai báo dữ liệu rõ kỳ vọng. Bao gồm trường hợp hợp lệ, không hợp lệ và biên. Đặt tên test chứa case riêng để có thể grep hoặc rerun chính xác.',
-'Một test chạy mọi case trong một vòng lặp sẽ dừng ở lỗi đầu tiên và khó phân tích báo cáo. Khai báo test riêng cho từng case.',`for (const item of [
-  { name: 'để trống email', email: '', expected: 'Email là bắt buộc' },
-  { name: 'email sai định dạng', email: 'abc', expected: 'Email không hợp lệ' },
-]) {
-  test(item.name, async ({ page }) => {
-    // Điền item.email, submit và kiểm tra item.expected.
-  });
-}`,'parameter','form'],
+'Một test chạy mọi case trong một vòng lặp sẽ dừng ở lỗi đầu tiên và khó phân tích báo cáo. Khai báo test riêng cho từng case.','parameter','form'],
 ['debugging','debug','UI Mode, Inspector và Trace Viewer',15,'UI Mode hỗ trợ lọc test, xem bước chạy và DOM snapshot. Inspector phù hợp bước qua test có trình duyệt hiển thị. Trace Viewer hữu ích cho lỗi CI khi chỉ có artifacts.',
 'Mở lỗi đầu tiên trong trace. Xem action log và DOM tại bước lỗi, sau đó đối chiếu console, network và screenshot. Dùng thông tin đó để tái hiện cục bộ bằng một test cụ thể.',
-'Đừng chỉ đọc screenshot cuối. So sánh trạng thái trước và sau bước lỗi để phân biệt sai selector, dữ liệu chưa sẵn sàng và hồi đáp API lỗi.',`npx playwright test --ui
-npx playwright test tests/login.spec.ts --debug
-npx playwright show-trace test-results/example/trace.zip`,'trace','dynamic'],
+'Đừng chỉ đọc screenshot cuối. So sánh trạng thái trước và sau bước lỗi để phân biệt sai selector, dữ liệu chưa sẵn sàng và hồi đáp API lỗi.','trace','dynamic'],
 ['flake','debug','Phân loại và sửa flaky test',17,'Một flaky test lúc đỗ lúc trượt dưới cùng kỳ vọng. Nguyên nhân thường là dữ liệu cạnh tranh, thời gian, cấu hình môi trường hoặc selector không duy nhất. Retry giúp thu thêm bằng chứng và phân loại kết quả.',
 'Chạy lặp với repeat-each, lưu trace, so sánh máy cục bộ với CI và thay từng yếu tố một. Sửa nguyên nhân, rồi chạy lại với nhiều workers nếu nghi va chạm.',
-'Đặt retry cao có thể che dấu tỷ lệ lỗi thực. Một test đỗ ở retry vẫn cần được xem trong báo cáo.',`npx playwright test --grep "hoàn tất đơn" --repeat-each=20 --workers=1
-npx playwright test --grep "hoàn tất đơn" --trace on-first-retry --retries=1`,'retries','dynamic'],
+'Đặt retry cao có thể che dấu tỷ lệ lỗi thực. Một test đỗ ở retry vẫn cần được xem trong báo cáo.','retries','dynamic'],
 ['timeouts','debug','Quản lý timeout theo từng lớp',12,'Test timeout giới hạn vòng đời test. Assertion timeout giới hạn điều kiện mong đợi. Action và navigation có timeout riêng. Tổng thời gian job CI còn có thể bị giới hạn bên ngoài runner.',
 'Đọc thông báo để biết lớp timeout hết hạn. Nếu thao tác chờ nhầm phần tử, sửa locator. Nếu nghiệp vụ thực sự cần lâu hơn, đặt timeout cục bộ dựa trên kỳ vọng đã thống nhất.',
-'Tăng timeout toàn dự án khiến mọi thất bại phát hiện chậm hơn. Chỉ nới khoảng thời gian ở điều kiện có lý do rõ.',`await expect(page.getByRole('status')).toHaveText('Dữ liệu đã sẵn sàng', {
-  timeout: 10_000,
-});`,'timeout','dynamic'],
+'Tăng timeout toàn dự án khiến mọi thất bại phát hiện chậm hơn. Chỉ nới khoảng thời gian ở điều kiện có lý do rõ.','timeout','dynamic'],
 ['clock','debug','Kiểm thử thời gian với Playwright Clock',14,'Clock giúp mô phỏng thời gian cho countdown, hết hạn và debounce. setFixedTime cố định Date, còn install cho phép điều khiển các timer và tiến thời gian.',
 'Cài clock trước khi ứng dụng tạo timer. Làm một thao tác tạo lịch hẹn, tiến thời gian theo kịch bản rồi kiểm tra UI. Xử lý timezone của context nếu định dạng ngày là yêu cầu.',
-'Backend có đồng hồ riêng. Tiến đồng hồ trong browser không đổi thời gian máy chủ.',`await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-await page.goto('/practice.html?scenario=dynamic');
-await page.getByRole('button', { name: 'Tải dữ liệu' }).click();
-await page.clock.runFor(1_500);
-await expect(page.getByRole('status')).toHaveText('Dữ liệu đã sẵn sàng');`,'clock','dynamic'],
+'Backend có đồng hồ riêng. Tiến đồng hồ trong browser không đổi thời gian máy chủ.','clock','dynamic'],
 ['config','ci','Cấu hình dự án và đa trình duyệt',16,'Projects chạy cùng suite trong các cấu hình như Chromium, Firefox, WebKit, mobile emulation hoặc trạng thái đăng nhập khác nhau. baseURL làm các spec độc lập môi trường; webServer khởi động ứng dụng cục bộ ổn định.',
 'Chọn browser theo đối tượng sản phẩm. Dùng một project smoke trên pull request và mở rộng matrix định kỳ. Định rõ viewport, locale và timezone khi kết quả phụ thuộc chúng.',
-'Device descriptor mô phỏng một số đặc tính trình duyệt và thiết bị. Hãy kiểm tra thiết bị thật cho hành vi mà engine hoặc phần cứng thực tế quyết định.',`import { defineConfig, devices } from '@playwright/test';
-
-export default defineConfig({
-  use: { baseURL: 'http://localhost:4173', trace: 'on-first-retry' },
-  webServer: { command: 'node server.mjs', url: 'http://localhost:4173' },
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-  ],
-});`,'projects'],
+'Device descriptor mô phỏng một số đặc tính trình duyệt và thiết bị. Hãy kiểm tra thiết bị thật cho hành vi mà engine hoặc phần cứng thực tế quyết định.','projects'],
 ['pipeline','ci','GitHub Actions cho pull request',17,'Pipeline e2e cần mã nguồn, Node, dependency đã khóa, browser và ứng dụng. Ghi báo cáo và trace để chẩn đoán khi job không còn chạy.',
 'Cài dependencies bằng npm ci, dùng playwright install --with-deps trên runner Linux, chạy test và tải artifact khi cần. Dùng biến môi trường cho URL và quản lý secret bằng CI.',
-'Pin phiên bản môi trường phù hợp với dự án. Nếu dùng Docker image Playwright, chọn tag tương ứng phiên bản package trong lockfile.',`# Các bước sau checkout và setup Node trên runner Ubuntu
-- run: npm ci
-- run: npx playwright install --with-deps chromium
-- run: npx playwright test --project=chromium
-- uses: actions/upload-artifact@v4
-  if: \${{ !cancelled() }}
-  with:
-    name: playwright-report
-    path: playwright-report/`,'ci'],
+'Pin phiên bản môi trường phù hợp với dự án. Nếu dùng Docker image Playwright, chọn tag tương ứng phiên bản package trong lockfile.','ci'],
 ['shards','ci','Workers, sharding và báo cáo gộp',16,'Workers chia công việc trong một máy. Shards chia suite giữa các job hoặc máy. fullyParallel giúp chia chi tiết đến cấp test khi các test thật sự độc lập.',
 'Đo thời gian và tài nguyên trước khi tăng worker. Chạy mỗi shard với blob reporter, thu các blob từ từng job và dùng merge-reports để mở báo cáo HTML hợp nhất.',
-'Chia shard không tự chữa collision dữ liệu. Mỗi job cũng cần dữ liệu ghi riêng và tên artifact không trùng.',`npx playwright test --shard=1/3 --reporter=blob
-# Sao chép báo cáo blob của cả ba shard vào all-blob-reports.
-npx playwright merge-reports --reporter=html ./all-blob-reports`,'sharding'],
+'Chia shard không tự chữa collision dữ liệu. Mỗi job cũng cần dữ liệu ghi riêng và tên artifact không trùng.','sharding'],
 ['report','ci','Reporters, test.step và artifacts',12,'Reporters biến kết quả chạy thành dữ liệu cho người đọc hoặc hệ thống CI. HTML thuận tiện để điều tra. JUnit có thể nhập vào nhiều hệ thống. test.step đặt tên cho các giai đoạn nghiệp vụ.',
 'Đặt tên test và step mô tả điều kiện. Đính kèm JSON chẩn đoán đã lọc và dùng trace khi cần snapshot. Giữ thời hạn artifacts vừa đủ để đội xử lý lỗi.',
-'Logs và trace có thể chứa request headers, dữ liệu tài khoản và ảnh giao diện. Dùng tài khoản thử và giới hạn người có quyền đọc.',`await test.step('Thêm bàn phím vào giỏ', async () => {
-  const item = page.getByRole('listitem').filter({ hasText: 'Bàn phím cơ' });
-  await item.getByRole('button', { name: 'Thêm vào giỏ' }).click();
-});`,'reports','shop'],
+'Logs và trace có thể chứa request headers, dữ liệu tài khoản và ảnh giao diện. Dùng tài khoản thử và giới hạn người có quyền đọc.','reports','shop'],
 ['visual','quality','Visual regression có baseline ổn định',15,'toHaveScreenshot so sánh ảnh với baseline đã duyệt. Hữu ích với bố cục hoặc thành phần giao diện mà assertion text khó diễn tả. Môi trường, font và animation ảnh hưởng pixel.',
 'Cố định kích thước, theme và dữ liệu. Tạo baseline ở cùng môi trường CI. Đọc ảnh expected, actual và diff trước khi chấp nhận cập nhật có chủ đích.',
-'Cập nhật baseline hàng loạt để job xanh có thể chấp nhận lỗi giao diện. Review diff như review code.',`await expect(page.getByRole('main')).toHaveScreenshot('profile.png', {
-  animations: 'disabled',
-  mask: [page.getByTestId('current-time')],
-});`,'visual'],
+'Cập nhật baseline hàng loạt để job xanh có thể chấp nhận lỗi giao diện. Review diff như review code.','visual'],
 ['a11y','quality','Accessibility và điều hướng bàn phím',15,'Role, accessible name, label và focus thể hiện cách công nghệ hỗ trợ hiểu giao diện. Axe phát hiện một số vi phạm có thể kiểm tra tự động. Kiểm thử bàn phím và screen reader vẫn cần thiết.',
 'Kiểm tra Tab, Enter, thứ tự focus và dấu focus. Dùng axe cho vùng hoặc trang đã ổn định. Kết hợp với đánh giá thủ công luồng chính và xử lý lỗi dễ hiểu.',
-'Một scan không có violation chỉ bao phủ các quy tắc và trạng thái đã chạy. Kiểm tra các trạng thái động như form lỗi và modal mở.',`import AxeBuilder from '@axe-core/playwright';
-
-// Trong test, sau khi điều hướng đến giao diện cần kiểm tra:
-const results = await new AxeBuilder({ page }).analyze();
-expect(results.violations).toEqual([]);`,'a11y','keyboard'],
+'Một scan không có violation chỉ bao phủ các quy tắc và trạng thái đã chạy. Kiểm tra các trạng thái động như form lỗi và modal mở.','a11y','keyboard'],
 ['matrix','quality','Thiết kế test matrix theo rủi ro',16,'Test matrix liên kết yêu cầu, điều kiện thử và tầng thực thi. Ưu tiên tác động tới người dùng, tần suất xảy ra, lịch sử lỗi và khả năng phục hồi khi thất bại.',
 'Tách luồng release-blocking, regression mở rộng và kiểm thử khám phá. Thử phân vùng input và phân quyền. Dùng tag như @smoke để chọn tập chạy phù hợp.',
-'Không nhân tất cả tổ hợp browser × locale × dữ liệu. Xem cặp có tương tác, chọn cấu hình đại diện và tăng độ phủ theo rủi ro.',`test('người mua thấy tổng tiền đúng @smoke', async ({ page }) => {
-  // Luồng quan trọng, dùng dữ liệu có kiểm soát.
-});
-//
-// npx playwright test --grep "@smoke"`,'practices','shop'],
+'Không nhân tất cả tổ hợp browser × locale × dữ liệu. Xem cặp có tương tác, chọn cấu hình đại diện và tăng độ phủ theo rủi ro.','practices','shop'],
 ['capstone','quality','Dự án tổng hợp: checkout',24,'Một dự án portfolio nên cho thấy cách chọn kịch bản, viết test dễ đọc, phân loại lỗi và cung cấp bằng chứng. Luồng demo gồm giỏ hàng, chọn sản phẩm, xóa và xác nhận đơn.',
 'Dùng app giỏ hàng để viết ít nhất một happy path, một empty state và một case cập nhật tổng tiền. Đặt lệnh chạy trong README, bật HTML report, rồi chạy Chromium và một browser thứ hai.',
-'Đưa cả dữ liệu, cách tái hiện và kết quả mong đợi vào PR. Làm reviewer hiểu test lỗi do sản phẩm, môi trường hay chính test.',`test('tổng giỏ hàng và trạng thái sau checkout', async ({ page }) => {
-  await page.goto('/practice.html?scenario=shop');
-  // Chọn một sản phẩm, kiểm tra tổng, thanh toán.
-  await expect(page.getByRole('status')).toHaveText('Đặt hàng thành công');
-});`,'practices','shop'],
+'Đưa cả dữ liệu, cách tái hiện và kết quả mong đợi vào PR. Làm reviewer hiểu test lỗi do sản phẩm, môi trường hay chính test.','practices','shop'],
 ];
 
 const allLessons = [...lessonData, ...careerLessons];
+const examples = { ...interfaceExamples, ...serviceExamples, ...deliveryExamples };
 export const lessons = modules.flatMap(({ id }) => allLessons.filter(row => row[1] === id))
-  .map(([id, module, title, time, explanation, workflow, pitfall, code, doc, lab, language]) => ({
-    id, module, title, time, explanation, workflow, pitfall, code, doc, lab, language,
+  .map(([id, module, title, time, explanation, workflow, pitfall, doc, lab]) => ({
+    id, module, title, time, explanation, workflow, pitfall, doc, lab, example: examples[id],
   }));
 
 export const reference = [

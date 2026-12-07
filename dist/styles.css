@@ -241,6 +241,13 @@ a.content-card:hover { border-color: var(--line-hover); background: var(--raised
 .code-block pre:focus-visible { outline-offset: -3px; }
 code, pre { font-family: var(--mono); }
 .code-block code { font-size: .9rem; }
+.lesson-example h3 { font-size: 1.05rem; margin: .8rem 0 .3rem; }
+.lesson-example .code-block, .lesson-example .example-prep { margin-top: .7rem; }
+.lesson-example .code-bar > span { min-width: 0; overflow-wrap: anywhere; }
+.lesson-example .copy-code { flex-shrink: 0; }
+.lesson-example .example-demo { margin-top: .45rem; }
+.example-run { margin-top: .6rem; }
+.example-run p code { font-size: .94em; }
 .tip { display: flex; gap: .55rem; padding: .8rem; background: var(--raised); border-left: 3px solid var(--warn); border-radius: 0 var(--radius) var(--radius) 0; }
 .tip svg { color: var(--warn); }
 .tip h3 { font-size: 1rem; margin-bottom: .25rem; }
