@@ -101,8 +101,9 @@ test('admin xem thống kê, quản lý đăng ký, khóa và mở lại học v
     const after = await (await page.request.get(endpoint('dashboard'))).json();
     expect(after.views).toBeGreaterThanOrEqual(before.views + 2);
     expect(after.browsers).toBeGreaterThanOrEqual(before.browsers + 1);
-    expect(after.views).toBe(after.daily.reduce((n,day) => n + day.views, 0));
-    expect(after.registrations).toBe(after.daily.reduce((n,day) => n + day.registrations, 0));
+    const daily: { views: number; registrations: number }[] = after.daily;
+    expect(after.views).toBe(daily.reduce((n, day) => n + day.views, 0));
+    expect(after.registrations).toBe(daily.reduce((n, day) => n + day.registrations, 0));
     await page.getByRole('button',{name:'Tạm dừng đăng ký'}).click();
     await expect(page.getByRole('button',{name:'Mở đăng ký'})).toBeVisible();
     expect((await post(visitor,'register',{name:'Khách',email:email(),password})).status()).toBe(403);

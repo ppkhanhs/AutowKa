@@ -9,7 +9,9 @@
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2"
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "typescript": "~6.0.0"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0"

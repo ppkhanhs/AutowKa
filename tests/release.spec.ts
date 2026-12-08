@@ -58,7 +58,7 @@ test('AC-06 · danh mục tuân thủ hợp đồng dữ liệu', { tag: ['@rele
   await expect(response).toBeOK();
   expect(response.headers()['content-type']).toContain('application/json');
 
-  const products = await response.json();
+  const products: { id: number; name: string; price: number }[] = await response.json();
   expect(Array.isArray(products)).toBe(true);
   expect(products.length).toBeGreaterThan(0);
   for (const product of products) {
